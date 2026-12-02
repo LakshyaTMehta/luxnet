@@ -114,3 +114,13 @@ core.register_chatcommand("screenfocus", {
 		return true
 	end,
 })
+
+-- Hand out the test node on every join, so existing worlds get it too
+core.register_on_joinplayer(function(player)
+	local inv = player:get_inventory()
+
+	if inv:contains_item("main", "testscreen:screen") then
+		return
+	end
+	inv:add_item("main", "testscreen:screen")
+end)
