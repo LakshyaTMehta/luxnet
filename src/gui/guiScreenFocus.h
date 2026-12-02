@@ -45,6 +45,19 @@ public:
 		return event.EventType != EET_GUI_EVENT;
 	}
 
+	/*
+	 * Brings up the soft keyboard on Android. Off elsewhere: with text input
+	 * active, desktops would send every key twice (as key and as text).
+	 */
+	bool acceptsIME() override
+	{
+#ifdef __ANDROID__
+		return true;
+#else
+		return false;
+#endif
+	}
+
 protected:
 	std::wstring getLabelByID(s32 id) override { return L""; }
 	std::string getNameByID(s32 id) override { return ""; }
@@ -61,4 +74,5 @@ private:
 	std::set<u16> m_held;
 	u64 m_open_time;
 	bool m_closed = false;
+	core::rect<s32> m_release_rect;
 };

@@ -4,6 +4,7 @@
 #include "guiScreenFocus.h"
 #include "client/client.h"
 #include "client/screenmanager.h"
+#include "client/renderingengine.h"
 #include "gettext.h"
 #include "porting.h"
 #include "util/string.h"
@@ -38,20 +39,33 @@ void GUIScreenFocus::regenerateGui(v2u32 screensize)
 	recalculateAbsolutePosition(false);
 }
 
-/* Largest rect with the screen's aspect ratio that fits the window.
- * Scale up by whole numbers only, so pixels stay sharp. */
+/* Gap kept around the screen, in pixels */
+#define SCREEN_MARGIN 4
+
+/* Largest rect with the screen's aspect ratio that fits the window, minus
+ * a thin margin. Fractional scaling: whole-number steps left most of a
+ * large window empty (an 800x600 screen stayed 1x on a 1080p window). */
 static core::rect<s32> fit_rect(core::dimension2du src, core::dimension2du dst)
 {
-	f32 scale = std::min((f32)dst.Width / src.Width,
-			(f32)dst.Height / src.Height);
-	if (scale >= 1.0f)
-		scale = std::floor(scale);
+	s32 avail_w = std::max<s32>((s32)dst.Width - 2 * SCREEN_MARGIN, 1);
+	s32 avail_h = std::max<s32>((s32)dst.Height - 2 * SCREEN_MARGIN, 1);
+	f32 scale = std::min((f32)avail_w / src.Width, (f32)avail_h / src.Height);
 
 	s32 w = src.Width * scale;
 	s32 h = src.Height * scale;
 	s32 x = ((s32)dst.Width - w) / 2;
 	s32 y = ((s32)dst.Height - h) / 2;
 	return core::rect<s32>(x, y, x + w, y + h);
+}
+
+/* Release button in the top-right corner, big enough for a finger:
+ * touch keyboards have no Ctrl+Alt */
+static core::rect<s32> release_rect(core::dimension2du window, f32 density)
+{
+	s32 h = std::max<s32>(40, 44 * density);
+	s32 w = h * 3;
+	return core::rect<s32>(window.Width - w - SCREEN_MARGIN, SCREEN_MARGIN,
+			window.Width - SCREEN_MARGIN, SCREEN_MARGIN + h);
 }
 
 void GUIScreenFocus::drawMenu()
@@ -71,8 +85,14 @@ void GUIScreenFocus::drawMenu()
 				core::rect<s32>(0, 0, size.Width, size.Height));
 	}
 
+	gui::IGUIFont *font = Environment->getSkin()->getFont();
+	m_release_rect = release_rect(window, RenderingEngine::getDisplayDensity());
+	driver->draw2DRectangle(video::SColor(150, 40, 46, 56), m_release_rect);
+	std::wstring release = wstrgettext("Release");
+	font->draw(release.c_str(), m_release_rect,
+			video::SColor(255, 230, 235, 240), true, true);
+
 	if (porting::getTimeMs() - m_open_time < HINT_DURATION_MS) {
-		gui::IGUIFont *font = Environment->getSkin()->getFont();
 		std::wstring hint = wstrgettext("Press Ctrl+Alt to release");
 		core::dimension2du dim = font->getDimension(hint.c_str());
 		s32 x = ((s32)window.Width - (s32)dim.Width) / 2;
@@ -133,8 +153,17 @@ bool GUIScreenFocus::preprocessEvent(const SEvent &event)
 		return true;
 	}
 	case EET_MOUSE_INPUT_EVENT:
+		if (event.MouseInput.Event == EMIE_LMOUSE_LEFT_UP &&
+				m_release_rect.isPointInside({event.MouseInput.X,
+				event.MouseInput.Y}))
+			close(true);
+		/* Not forwarded to the screen yet, but never to the game either */
+		return true;
 	case EET_TOUCH_INPUT_EVENT:
-		/* Not forwarded yet, but never let them reach the game */
+		if (event.TouchInput.Event == ETIE_LEFT_UP &&
+				m_release_rect.isPointInside({event.TouchInput.X,
+				event.TouchInput.Y}))
+			close(true);
 		return true;
 	default:
 		return GUIModalMenu::preprocessEvent(event);
