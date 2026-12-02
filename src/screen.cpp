@@ -147,3 +147,25 @@ void ScreenInputEvent::deSerialize(std::istream &is)
 		throw SerializationError("ScreenInputEvent: unknown type");
 	}
 }
+
+std::optional<u16> ScreenIdAllocator::allocate()
+{
+	for (u32 i = 0; i < U16_MAX; i++) {
+		u16 id = 1 + (m_next - 1 + i) % U16_MAX;
+
+		if (m_used.test(id))
+			continue;
+		m_used.set(id);
+		m_next = id % U16_MAX + 1;
+		return id;
+	}
+	return std::nullopt;
+}
+
+bool ScreenIdAllocator::release(u16 id)
+{
+	if (!exists(id))
+		return false;
+	m_used.reset(id);
+	return true;
+}

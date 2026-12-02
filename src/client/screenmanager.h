@@ -33,6 +33,9 @@ public:
 
 	void applyUpdate(const ScreenUpdate &update);
 
+	/* Forgets the framebuffer and turns the screen's textures black */
+	void removeScreen(u16 id);
+
 	/* Framebuffer size, or 0x0 if the screen has not been updated yet */
 	core::dimension2du getSize(u16 id) const;
 

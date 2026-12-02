@@ -4,7 +4,9 @@
 #pragma once
 
 #include "irrlichttypes.h"
+#include <bitset>
 #include <iostream>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -84,4 +86,23 @@ struct ScreenInputEvent
 	void serialize(std::ostream &os) const;
 	/// @throws SerializationError if the data is malformed
 	void deSerialize(std::istream &is);
+};
+
+/*
+ * Hands out screen ids (1..65535). Ids are reused round-robin, so a freed
+ * id is not handed out again right away. Ids only live as long as the
+ * server; mods map their own persistent numbers onto them.
+ */
+class ScreenIdAllocator
+{
+public:
+	/* Returns a free id, or nothing if all ids are taken */
+	std::optional<u16> allocate();
+	/* Returns false if the id was not allocated */
+	bool release(u16 id);
+	bool exists(u16 id) const { return id != 0 && m_used.test(id); }
+
+private:
+	std::bitset<65536> m_used;
+	u16 m_next = 1;
 };

@@ -216,4 +216,5 @@ const ClientCommandFactory clientCommandFactoryTable[TOCLIENT_NUM_MSG_TYPES] =
 	{ "TOCLIENT_SPAWN_PARTICLE_BATCH",     0, true }, // 0x64
 	{ "TOCLIENT_SCREEN_UPDATE",            2, true }, // 0x65
 	{ "TOCLIENT_SCREEN_FOCUS",             0, true }, // 0x66
+	{ "TOCLIENT_SCREEN_REMOVE",            0, true }, // 0x67
 };

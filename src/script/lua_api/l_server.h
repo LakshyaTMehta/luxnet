@@ -55,6 +55,12 @@ private:
 	// show_formspec(playername,formname,formspec)
 	static int l_show_formspec(lua_State *L);
 
+	// screen_create()
+	static int l_screen_create(lua_State *L);
+
+	// screen_remove(id)
+	static int l_screen_remove(lua_State *L);
+
 	// screen_update(playername or nil, id, def)
 	static int l_screen_update(lua_State *L);
 

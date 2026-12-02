@@ -1106,7 +1106,7 @@ embedding a whole image, this may vary by use case.
 
 #### `[display:<id>:<w>x<h>`
 
-* `id`: screen id (0 to 65535)
+* `id`: screen id from `core.screen_create()`
 * `w`, `h`: texture size
 
 A dynamic screen texture. It starts out black and shows the framebuffer of screen
@@ -7466,8 +7466,19 @@ every key press to the server until the player presses Ctrl+Alt.
 Screens need a client that supports them (`core.features.screens`); other
 clients are skipped silently.
 
+Screen ids are handed out by the engine, so mods never collide. They only last
+while the server runs: create them again at startup (e.g. at load time) and keep
+your own mapping if you need stable numbers across restarts.
+
+* `core.screen_create()`
+    * Returns a new screen id (1 to 65535), or `nil` if none are left.
+    * Can be called at load time, e.g. to use the id in node tiles.
+* `core.screen_remove(id)`
+    * Frees screen `id`. Players focusing it leave the focus view, and clients
+      forget its framebuffer, so its textures turn black.
+    * Returns `false` if `id` was not created with `core.screen_create`.
 * `core.screen_update(playername, id, def)`
-    * Updates (part of) screen `id` (0 to 65535).
+    * Updates (part of) screen `id`, which must come from `core.screen_create`.
     * `playername`: player to send the update to, or `nil` for all players.
     * `def` is a table:
         * `width`, `height`: framebuffer size in pixels (1 to 4096).

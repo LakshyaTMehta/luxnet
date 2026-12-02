@@ -85,7 +85,8 @@
 		Send 'en' translation files to clients as a fallback
 		[scheduled bump for 5.18.0]
 	PROTOCOL VERSION 55
-		Add TOCLIENT_SCREEN_UPDATE, TOCLIENT_SCREEN_FOCUS and TOSERVER_SCREEN_INPUT
+		Add TOCLIENT_SCREEN_UPDATE, TOCLIENT_SCREEN_FOCUS, TOCLIENT_SCREEN_REMOVE
+		and TOSERVER_SCREEN_INPUT
 		[voxvm fork, not upstream]
 */
 

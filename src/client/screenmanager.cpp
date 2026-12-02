@@ -89,3 +89,18 @@ video::ITexture *ScreenManager::getTexture(u16 id)
 	m_tsrc->updateScreenTextures(id, it->second);
 	return tex;
 }
+
+void ScreenManager::removeScreen(u16 id)
+{
+	auto it = m_framebuffers.find(id);
+	if (it != m_framebuffers.end()) {
+		it->second->drop();
+		m_framebuffers.erase(it);
+	}
+
+	video::IVideoDriver *driver = RenderingEngine::get_video_driver();
+	video::IImage *black = driver->createImage(video::ECF_A8R8G8B8, {1, 1});
+	black->fill(video::SColor(255, 0, 0, 0));
+	m_tsrc->updateScreenTextures(id, black);
+	black->drop();
+}

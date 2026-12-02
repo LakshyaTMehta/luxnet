@@ -411,12 +411,39 @@ int ModApiServer::l_show_formspec(lua_State *L)
 	return 1;
 }
 
-static u16 check_screen_id(lua_State *L, int index)
+static u16 check_screen_id(lua_State *L, int index, Server *server)
 {
 	lua_Integer id = luaL_checkinteger(L, index);
-	if (id < 0 || id > U16_MAX)
-		throw LuaError("screen id must be in range 0..65535");
+	if (id < 1 || id > U16_MAX || !server->screenExists(id))
+		throw LuaError("screen " + std::to_string(id) +
+			" does not exist, create it with core.screen_create()");
 	return id;
+}
+
+// screen_create()
+int ModApiServer::l_screen_create(lua_State *L)
+{
+	NO_MAP_LOCK_REQUIRED;
+
+	std::optional<u16> id = getServer(L)->createScreen();
+	if (!id)
+		return 0;
+	lua_pushinteger(L, *id);
+	return 1;
+}
+
+// screen_remove(id)
+int ModApiServer::l_screen_remove(lua_State *L)
+{
+	NO_MAP_LOCK_REQUIRED;
+
+	lua_Integer id = luaL_checkinteger(L, 1);
+	if (id < 1 || id > U16_MAX) {
+		lua_pushboolean(L, false);
+		return 1;
+	}
+	lua_pushboolean(L, getServer(L)->removeScreen(id));
+	return 1;
 }
 
 static u16 get_screen_u16_field(lua_State *L, int table, const char *name)
@@ -446,7 +473,7 @@ int ModApiServer::l_screen_update(lua_State *L)
 	}
 
 	ScreenUpdate update;
-	update.id = check_screen_id(L, 2);
+	update.id = check_screen_id(L, 2, getServer(L));
 	luaL_checktype(L, 3, LUA_TTABLE);
 
 	update.width = get_screen_u16_field(L, 3, "width");
@@ -519,7 +546,7 @@ int ModApiServer::l_screen_focus(lua_State *L)
 	GET_ENV_PTR_NO_MAP_LOCK;
 
 	RemotePlayer *player = env->getPlayer(luaL_checkstring(L, 1));
-	u16 id = check_screen_id(L, 2);
+	u16 id = check_screen_id(L, 2, getServer(L));
 	bool open = readParam<bool>(L, 3);
 	if (!player) {
 		lua_pushboolean(L, false);
@@ -821,6 +848,8 @@ void ModApiServer::Initialize(lua_State *L, int top)
 	API_FCT(chat_send_all);
 	API_FCT(chat_send_player);
 	API_FCT(show_formspec);
+	API_FCT(screen_create);
+	API_FCT(screen_remove);
 	API_FCT(screen_update);
 	API_FCT(screen_focus);
 	API_FCT(sound_play);

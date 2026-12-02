@@ -741,7 +741,14 @@ enum ToClientCommand : u16
 		u8 open (0 = close, 1 = open)
 	*/
 
-	TOCLIENT_NUM_MSG_TYPES = 0x67,
+	TOCLIENT_SCREEN_REMOVE = 0x67,
+	/*
+		The screen was removed: forget its framebuffer and show black.
+
+		u16 screen id
+	*/
+
+	TOCLIENT_NUM_MSG_TYPES = 0x68,
 };
 
 enum ToServerCommand : u16

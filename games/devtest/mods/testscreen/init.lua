@@ -3,8 +3,8 @@
 --
 -- For a smooth 32 fps picture set `dedicated_server_step = 0.03`.
 
--- High id, so it does not collide with screens of other mods
-local SCREEN_ID = 65535
+-- Created at load time, so the id can go into the node tiles
+local SCREEN_ID = assert(core.screen_create())
 local W, H = 256, 160
 local BAR_H = 16
 local FPS = 32

@@ -114,6 +114,7 @@ const ToClientCommandHandler toClientCommandTable[TOCLIENT_NUM_MSG_TYPES] =
 	{ "TOCLIENT_SPAWN_PARTICLE_BATCH",     TOCLIENT_STATE_CONNECTED, &Client::handleCommand_SpawnParticleBatch }, // 0x64,
 	{ "TOCLIENT_SCREEN_UPDATE",            TOCLIENT_STATE_CONNECTED, &Client::handleCommand_ScreenUpdate }, // 0x65,
 	{ "TOCLIENT_SCREEN_FOCUS",             TOCLIENT_STATE_CONNECTED, &Client::handleCommand_ScreenFocus }, // 0x66,
+	{ "TOCLIENT_SCREEN_REMOVE",            TOCLIENT_STATE_CONNECTED, &Client::handleCommand_ScreenRemove }, // 0x67,
 };
 
 const static ServerCommandFactory null_command_factory = { nullptr, 0, false };

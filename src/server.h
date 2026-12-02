@@ -399,6 +399,12 @@ public:
 
 	void setLighting(RemotePlayer *player, const Lighting &lighting);
 
+	// Allocates a screen id, or returns nothing if none are left
+	std::optional<u16> createScreen();
+	// Frees a screen id, closes its focus views and clears it on clients
+	bool removeScreen(u16 id);
+	bool screenExists(u16 id) const { return m_screen_ids.exists(id); }
+
 	// Sends a screen update to one player, or to all players if nullptr.
 	// Clients that do not support screens are skipped.
 	void sendScreenUpdate(RemotePlayer *player, const ScreenUpdate &update);
@@ -752,6 +758,9 @@ private:
 	ClientInterface m_clients;
 
 	std::unordered_map<session_t, std::string> m_formspec_state_data;
+
+	// Screen ids handed out to mods
+	ScreenIdAllocator m_screen_ids;
 
 	/*
 		Random stuff

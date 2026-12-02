@@ -1960,3 +1960,11 @@ void Client::handleCommand_ScreenFocus(NetworkPacket *pkt)
 	event->screen_focus.open = open != 0;
 	m_client_event_queue.push(event);
 }
+
+void Client::handleCommand_ScreenRemove(NetworkPacket *pkt)
+{
+	u16 id;
+
+	*pkt >> id;
+	m_screen_manager->removeScreen(id);
+}

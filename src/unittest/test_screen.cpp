@@ -18,6 +18,7 @@ public:
 	void testUpdateRoundTrip();
 	void testUpdateValidation();
 	void testInputRoundTrip();
+	void testIdAllocator();
 };
 
 static TestScreen g_test_instance;
@@ -27,6 +28,7 @@ void TestScreen::runTests(IGameDef *gamedef)
 	TEST(testUpdateRoundTrip);
 	TEST(testUpdateValidation);
 	TEST(testInputRoundTrip);
+	TEST(testIdAllocator);
 }
 
 static ScreenUpdate make_update()
@@ -120,4 +122,32 @@ void TestScreen::testInputRoundTrip()
 
 	std::istringstream bad(std::string("\x09", 1), std::ios::binary);
 	EXCEPTION_CHECK(SerializationError, out.deSerialize(bad));
+}
+
+void TestScreen::testIdAllocator()
+{
+	ScreenIdAllocator ids;
+
+	UASSERT(!ids.exists(0));
+	UASSERT(!ids.exists(1));
+
+	UASSERTEQ(u16, *ids.allocate(), 1);
+	UASSERTEQ(u16, *ids.allocate(), 2);
+	UASSERT(ids.exists(1));
+
+	/* Freed ids are not handed out again right away */
+	UASSERT(ids.release(1));
+	UASSERT(!ids.release(1));
+	UASSERT(!ids.exists(1));
+	UASSERTEQ(u16, *ids.allocate(), 3);
+
+	/* Fill everything, then the freed id comes back */
+	/* 2 and 3 are taken, 1 and 4..65535 are free */
+	u32 count = 0;
+	while (ids.allocate())
+		count++;
+	UASSERTEQ(u32, count, U16_MAX - 2);
+	UASSERT(ids.release(2));
+	UASSERTEQ(u16, *ids.allocate(), 2);
+	UASSERT(!ids.release(0));
 }

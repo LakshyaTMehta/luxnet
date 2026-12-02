@@ -3789,6 +3789,37 @@ bool Server::setScreenFocus(RemotePlayer *player, u16 id, bool open)
 	return true;
 }
 
+std::optional<u16> Server::createScreen()
+{
+	return m_screen_ids.allocate();
+}
+
+bool Server::removeScreen(u16 id)
+{
+	if (!m_screen_ids.release(id))
+		return false;
+
+	/* m_env is NULL while mods are still loading */
+	if (!m_env)
+		return true;
+
+	for (RemotePlayer *player : m_env->getPlayers()) {
+		if (player->screen_focus == id)
+			setScreenFocus(player, id, false);
+	}
+
+	for (session_t peer_id : m_clients.getClientIDs()) {
+		RemoteClient *client = m_clients.getClientNoEx(peer_id);
+		if (!client || client->net_proto_version < SCREEN_MIN_PROTOCOL_VERSION)
+			continue;
+
+		NetworkPacket pkt(TOCLIENT_SCREEN_REMOVE, 2, peer_id);
+		pkt << id;
+		Send(&pkt);
+	}
+	return true;
+}
+
 void Server::notifyPlayers(const std::wstring &msg)
 {
 	SendChatMessage(PEER_ID_INEXISTENT, ChatMessage(msg));

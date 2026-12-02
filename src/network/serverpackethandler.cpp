@@ -1824,8 +1824,8 @@ void Server::handleCommand_ScreenInput(NetworkPacket *pkt)
 	for (ScreenInputEvent &event : events)
 		event.deSerialize(is);
 
-	// Only accept input for the screen the server focused
-	if (player->screen_focus != id)
+	// Only accept input for the screen the server focused, if it still exists
+	if (player->screen_focus != id || !screenExists(id))
 		return;
 
 	for (const ScreenInputEvent &event : events) {
