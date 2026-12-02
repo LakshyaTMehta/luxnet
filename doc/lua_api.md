@@ -1104,6 +1104,17 @@ embedding a whole image, this may vary by use case.
 
 *See notes: `TEXMOD_UPSCALE`*
 
+#### `[screen:<id>:<w>x<h>`
+
+* `id`: screen id (0 to 65535)
+* `w`, `h`: texture size
+
+A dynamic screen texture. It starts out black and shows the framebuffer of screen
+`id` as soon as the server sends it with `core.screen_update`. If `w`x`h` differs
+from the framebuffer size, the framebuffer is scaled.
+Can only be used as a base image; modifiers applied on top of it are only
+applied to the initial black image.
+
 Hardware coloring
 -----------------
 
@@ -6324,6 +6335,9 @@ Utilities
       get_all_craft_recipes_fuel = true,
       -- Whether `core.get_all_craft_recipes` may return the `replacements` field (5.17.0)
       get_all_craft_recipes_replacements = true,
+      -- Dynamic screens: `core.screen_update`, `core.screen_focus` and
+      -- `core.register_on_screen_input` (voxvm fork)
+      screens = true,
   }
   ```
 
@@ -6784,6 +6798,18 @@ Call these functions only at load time!
           text field. See also: `field_close_on_enter`.
     * Newest functions are called first
     * If function returns `true`, remaining functions are not called
+* `core.register_on_screen_input(function(player, id, events))`
+    * Called when a player sends input for the screen they have focused
+      (see `core.screen_focus`).
+    * `events` is a list of tables:
+        * `{type = "key", pressed = bool, scancode = n, char = string or nil}`
+            * `scancode` is a USB HID keyboard usage ID (e.g. 4 = A, 40 = Enter,
+              224 = Left Ctrl), independent of the keyboard layout.
+            * `char` is the UTF-8 character the key produced, if any (only for presses).
+        * `{type = "text", text = string}`: text entered through an input method.
+        * `{type = "closed"}`: the player left the focus view (Ctrl+Alt).
+          Key releases for all held keys are sent before this.
+    * Return `true` to stop other callbacks from running.
 * `core.register_on_craft(function(itemstack, player, old_craft_grid, craft_inv))`
     * Called when `player` crafts something
     * `itemstack` is the output
@@ -7427,6 +7453,41 @@ Inventory
           (using a `set_hp` `custom_type` of `__builtin:item_eat`)
         * returns nil
     * See also: `core.item_eat`
+
+Screen functions
+--------
+
+Screens are framebuffers that mods update at runtime. Clients show them through
+`[screen:<id>:<w>x<h>` textures (see texture modifiers), which are updated in
+place, so they are suitable for live content such as emulators or terminals.
+A player can also be put into a fullscreen *focus view* of a screen, which sends
+every key press to the server until the player presses Ctrl+Alt.
+
+Screens need a client that supports them (`core.features.screens`); other
+clients are skipped silently.
+
+* `core.screen_update(playername, id, def)`
+    * Updates (part of) screen `id` (0 to 65535).
+    * `playername`: player to send the update to, or `nil` for all players.
+    * `def` is a table:
+        * `width`, `height`: framebuffer size in pixels (1 to 4096).
+          Changing the size resets the framebuffer to black.
+        * `format`: `"rgb8"` (default, 3 bytes per pixel) or `"indexed"`
+          (1 byte per pixel, index into `palette`).
+        * `palette`: list of up to 256 `ColorSpec`s, required for `"indexed"`.
+          Indices are 0-based.
+        * `rects`: list of `{x = ..., y = ..., w = ..., h = ..., data = ...}`
+          where `data` is a string of `w * h` row-major pixels.
+          Only the given rects are changed.
+    * Pixel data is compressed by the engine. Send only the parts that changed.
+    * Returns `false` if the player is not online, `true` otherwise.
+* `core.screen_focus(playername, id, open)`
+    * Opens (`open = true`) or closes the focus view of screen `id`.
+    * Only one screen can be focused at a time; opening another replaces it.
+    * Input for screen `id` is only accepted while it is focused.
+    * Returns `false` if the player is not online or their client does not
+      support screens.
+    * See also: `core.register_on_screen_input`
 
 Formspec functions
 --------
