@@ -405,9 +405,11 @@ public:
 	bool removeScreen(u16 id);
 	bool screenExists(u16 id) const { return m_screen_ids.exists(id); }
 
-	// Sends a screen update to one player, or to all players if nullptr.
-	// Clients that do not support screens are skipped.
-	void sendScreenUpdate(RemotePlayer *player, const ScreenUpdate &update);
+	// Sends a screen update to the given players, or to all players if
+	// players is nullptr. Compressed once. Clients that do not support
+	// screens are skipped.
+	void sendScreenUpdate(const std::vector<RemotePlayer *> *players,
+			const ScreenUpdate &update);
 	// Opens or closes the screen focus view of a player.
 	// Returns false if the client does not support screens.
 	bool setScreenFocus(RemotePlayer *player, u16 id, bool open);

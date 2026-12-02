@@ -3742,20 +3742,24 @@ void Server::setLighting(RemotePlayer *player, const Lighting &lighting)
 	SendSetLighting(player->getPeerId(), lighting);
 }
 
-void Server::sendScreenUpdate(RemotePlayer *player, const ScreenUpdate &update)
+void Server::sendScreenUpdate(const std::vector<RemotePlayer *> *players,
+		const ScreenUpdate &update)
 {
-	std::ostringstream os(std::ios::binary);
-	update.serialize(os);
-	const std::string data = os.str();
-
 	std::vector<session_t> peer_ids;
-	if (player) {
-		if (player->getPeerId() == PEER_ID_INEXISTENT)
-			return;
-		peer_ids.push_back(player->getPeerId());
+	if (players) {
+		for (RemotePlayer *player : *players) {
+			if (player->getPeerId() != PEER_ID_INEXISTENT)
+				peer_ids.push_back(player->getPeerId());
+		}
 	} else {
 		peer_ids = m_clients.getClientIDs();
 	}
+	if (peer_ids.empty())
+		return;
+
+	std::ostringstream os(std::ios::binary);
+	update.serialize(os);
+	const std::string data = os.str();
 
 	for (session_t peer_id : peer_ids) {
 		RemoteClient *client = m_clients.getClientNoEx(peer_id);

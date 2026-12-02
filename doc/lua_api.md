@@ -7477,9 +7477,10 @@ your own mapping if you need stable numbers across restarts.
     * Frees screen `id`. Players focusing it leave the focus view, and clients
       forget its framebuffer, so its textures turn black.
     * Returns `false` if `id` was not created with `core.screen_create`.
-* `core.screen_update(playername, id, def)`
+* `core.screen_update(playername_or_names, id, def)`
     * Updates (part of) screen `id`, which must come from `core.screen_create`.
-    * `playername`: player to send the update to, or `nil` for all players.
+    * `playername`: player to send the update to, a list of player names
+      (compressed once for all of them), or `nil` for all players.
     * `def` is a table:
         * `width`, `height`: framebuffer size in pixels (1 to 4096).
           Changing the size resets the framebuffer to black.

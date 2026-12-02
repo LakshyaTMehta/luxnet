@@ -463,13 +463,25 @@ int ModApiServer::l_screen_update(lua_State *L)
 {
 	GET_ENV_PTR_NO_MAP_LOCK;
 
-	RemotePlayer *player = nullptr;
-	if (!lua_isnoneornil(L, 1)) {
-		player = env->getPlayer(luaL_checkstring(L, 1));
-		if (!player) {
+	// nil: everyone; a name; or a list of names (offline ones are skipped)
+	std::vector<RemotePlayer *> players;
+	bool to_all = lua_isnoneornil(L, 1);
+	if (lua_istable(L, 1)) {
+		size_t n = lua_objlen(L, 1);
+		for (size_t i = 1; i <= n; i++) {
+			lua_rawgeti(L, 1, i);
+			RemotePlayer *p = env->getPlayer(luaL_checkstring(L, -1));
+			lua_pop(L, 1);
+			if (p)
+				players.push_back(p);
+		}
+	} else if (!to_all) {
+		RemotePlayer *p = env->getPlayer(luaL_checkstring(L, 1));
+		if (!p) {
 			lua_pushboolean(L, false);
 			return 1;
 		}
+		players.push_back(p);
 	}
 
 	ScreenUpdate update;
@@ -535,7 +547,7 @@ int ModApiServer::l_screen_update(lua_State *L)
 		throw LuaError(e.what());
 	}
 
-	getServer(L)->sendScreenUpdate(player, update);
+	getServer(L)->sendScreenUpdate(to_all ? nullptr : &players, update);
 	lua_pushboolean(L, true);
 	return 1;
 }
