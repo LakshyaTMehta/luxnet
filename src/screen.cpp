@@ -122,6 +122,11 @@ void ScreenInputEvent::serialize(std::ostream &os) const
 	case SCREEN_INPUT_TEXT:
 		os << serializeString16(text.substr(0, SCREEN_MAX_INPUT_TEXT));
 		break;
+	case SCREEN_INPUT_POINTER:
+		writeU16(os, x);
+		writeU16(os, y);
+		writeU8(os, buttons);
+		break;
 	case SCREEN_INPUT_CLOSED:
 		break;
 	}
@@ -140,6 +145,11 @@ void ScreenInputEvent::deSerialize(std::istream &is)
 		text = deSerializeString16(is);
 		if (text.size() > SCREEN_MAX_INPUT_TEXT)
 			throw SerializationError("ScreenInputEvent: text too long");
+		break;
+	case SCREEN_INPUT_POINTER:
+		x = readU16(is);
+		y = readU16(is);
+		buttons = readU8(is);
 		break;
 	case SCREEN_INPUT_CLOSED:
 		break;

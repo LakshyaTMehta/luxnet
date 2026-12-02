@@ -71,6 +71,7 @@ enum ScreenInputType : u8
 	SCREEN_INPUT_KEY = 0,
 	SCREEN_INPUT_TEXT = 1,
 	SCREEN_INPUT_CLOSED = 2,
+	SCREEN_INPUT_POINTER = 3,
 };
 
 struct ScreenInputEvent
@@ -82,6 +83,11 @@ struct ScreenInputEvent
 	u32 character = 0; // Unicode code point, 0 if none
 	// SCREEN_INPUT_TEXT
 	std::string text;
+	// SCREEN_INPUT_POINTER: position in screen pixels, button bits
+	// (1 left, 2 middle, 4 right, 8 wheel up, 16 wheel down)
+	u16 x = 0;
+	u16 y = 0;
+	u8 buttons = 0;
 
 	void serialize(std::ostream &os) const;
 	/// @throws SerializationError if the data is malformed

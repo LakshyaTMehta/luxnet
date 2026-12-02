@@ -6809,6 +6809,12 @@ Call these functions only at load time!
         * `{type = "text", text = string}`: text entered through an input method.
         * `{type = "closed"}`: the player left the focus view (Ctrl+Alt).
           Key releases for all held keys are sent before this.
+        * `{type = "pointer", x = n, y = n, buttons = n}`: the mouse over the
+          screen, in screen pixels. `buttons` bits: 1 left, 2 middle, 4 right,
+          8 wheel up, 16 wheel down (a wheel step is a press and a release).
+    * The release keys (setting `screen_release_keys`, default Ctrl+Alt)
+      only release when pressed and let go without another key, so
+      combinations like Ctrl+Alt+Del arrive as key events.
     * Return `true` to stop other callbacks from running.
 * `core.register_on_craft(function(itemstack, player, old_craft_grid, craft_inv))`
     * Called when `player` crafts something

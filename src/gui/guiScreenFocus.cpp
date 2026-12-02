@@ -7,6 +7,7 @@
 #include "client/renderingengine.h"
 #include "gettext.h"
 #include "porting.h"
+#include "settings.h"
 #include "util/string.h"
 #include <IGUIEnvironment.h>
 #include <IGUIFont.h>
@@ -19,6 +20,8 @@
 #define HID_LALT  226
 #define HID_RCTRL 228
 #define HID_RALT  230
+#define HID_LSHIFT 225
+#define HID_RSHIFT 229
 
 /* How long the "press Ctrl+Alt to release" hint stays visible */
 #define HINT_DURATION_MS 3000
@@ -31,6 +34,11 @@ GUIScreenFocus::GUIScreenFocus(gui::IGUIEnvironment *env,
 	m_screen_id(screen_id),
 	m_open_time(porting::getTimeMs())
 {
+	const std::string keys = g_settings->get("screen_release_keys");
+	if (keys == "right_ctrl")
+		m_release_mode = RELEASE_RIGHT_CTRL;
+	else if (keys == "ctrl+alt+shift")
+		m_release_mode = RELEASE_CTRL_ALT_SHIFT;
 }
 
 void GUIScreenFocus::regenerateGui(v2u32 screensize)
@@ -81,7 +89,9 @@ void GUIScreenFocus::drawMenu()
 
 	if (m_texture) {
 		const core::dimension2du size = m_texture->getOriginalSize();
-		driver->draw2DImage(m_texture, fit_rect(size, window),
+		m_screen_size = size;
+		m_screen_rect = fit_rect(size, window);
+		driver->draw2DImage(m_texture, m_screen_rect,
 				core::rect<s32>(0, 0, size.Width, size.Height));
 	}
 
@@ -93,7 +103,11 @@ void GUIScreenFocus::drawMenu()
 			video::SColor(255, 230, 235, 240), true, true);
 
 	if (porting::getTimeMs() - m_open_time < HINT_DURATION_MS) {
-		std::wstring hint = wstrgettext("Press Ctrl+Alt to release");
+		std::wstring hint = m_release_mode == RELEASE_RIGHT_CTRL ?
+			wstrgettext("Press Right Ctrl to release") :
+			m_release_mode == RELEASE_CTRL_ALT_SHIFT ?
+			wstrgettext("Press Ctrl+Alt+Shift to release") :
+			wstrgettext("Press Ctrl+Alt to release");
 		core::dimension2du dim = font->getDimension(hint.c_str());
 		s32 x = ((s32)window.Width - (s32)dim.Width) / 2;
 		core::rect<s32> box(x - 8, 8, x + dim.Width + 8, 16 + dim.Height);
@@ -106,11 +120,132 @@ void GUIScreenFocus::drawMenu()
 	flushInput();
 }
 
+/* Whether a key belongs to the release combination */
+bool GUIScreenFocus::isReleaseKey(u16 scancode) const
+{
+	switch (m_release_mode) {
+	case RELEASE_RIGHT_CTRL:
+		return scancode == HID_RCTRL;
+	case RELEASE_CTRL_ALT_SHIFT:
+		if (scancode == HID_LSHIFT || scancode == HID_RSHIFT)
+			return true;
+		/* fall through */
+	default:
+		return scancode == HID_LCTRL || scancode == HID_RCTRL ||
+			scancode == HID_LALT || scancode == HID_RALT;
+	}
+}
+
 bool GUIScreenFocus::releaseComboHeld() const
 {
 	bool ctrl = m_held.count(HID_LCTRL) || m_held.count(HID_RCTRL);
 	bool alt = m_held.count(HID_LALT) || m_held.count(HID_RALT);
-	return ctrl && alt;
+	bool shift = m_held.count(HID_LSHIFT) || m_held.count(HID_RSHIFT);
+
+	switch (m_release_mode) {
+	case RELEASE_RIGHT_CTRL:
+		return m_held.count(HID_RCTRL) > 0;
+	case RELEASE_CTRL_ALT_SHIFT:
+		return ctrl && alt && shift;
+	default:
+		return ctrl && alt;
+	}
+}
+
+/*
+ * Releasing works like a VM host key: the combination releases when it is
+ * let go without any other key pressed meanwhile. Ctrl+Alt+Del, Ctrl+Alt+F2
+ * and friends therefore still reach the machine.
+ */
+void GUIScreenFocus::trackRelease(const SEvent::SKeyInput &key)
+{
+	u16 code = key.SystemKeyCode;
+
+	if (key.PressedDown) {
+		if (!isReleaseKey(code)) {
+			/* Ctrl+Alt+<key>: a combination for the machine */
+			if (m_combo_armed)
+				m_combo_used = true;
+		} else if (releaseComboHeld()) {
+			m_combo_armed = true;
+		}
+		return;
+	}
+
+	if (m_combo_armed && isReleaseKey(code) && !m_combo_used) {
+		close(true);
+		return;
+	}
+	for (u16 held : m_held) {
+		if (isReleaseKey(held))
+			return;
+	}
+	m_combo_armed = false;
+	m_combo_used = false;
+}
+
+/* Mouse position in screen pixels, or false if outside the screen */
+bool GUIScreenFocus::screenPos(s32 x, s32 y, u16 &sx, u16 &sy) const
+{
+	if (!m_screen_rect.isPointInside({x, y}) || m_screen_size.Width == 0)
+		return false;
+	sx = (u32)(x - m_screen_rect.UpperLeftCorner.X) * m_screen_size.Width /
+		std::max(m_screen_rect.getWidth(), 1);
+	sy = (u32)(y - m_screen_rect.UpperLeftCorner.Y) * m_screen_size.Height /
+		std::max(m_screen_rect.getHeight(), 1);
+	return true;
+}
+
+void GUIScreenFocus::queuePointer(u16 x, u16 y, u8 buttons)
+{
+	ScreenInputEvent ev;
+	ev.type = SCREEN_INPUT_POINTER;
+	ev.x = x;
+	ev.y = y;
+	ev.buttons = buttons;
+	m_events.push_back(ev);
+}
+
+/* Pressed buttons as RFB bits (left 1, middle 2, right 4) */
+static u8 rfb_buttons(const SEvent::SMouseInput &mouse)
+{
+	return (mouse.isLeftPressed() ? 1 : 0) |
+		(mouse.isMiddlePressed() ? 2 : 0) |
+		(mouse.isRightPressed() ? 4 : 0);
+}
+
+void GUIScreenFocus::handleMouse(const SEvent::SMouseInput &mouse)
+{
+	if (mouse.Event == EMIE_LMOUSE_LEFT_UP &&
+			m_release_rect.isPointInside({mouse.X, mouse.Y})) {
+		close(true);
+		return;
+	}
+	if (m_release_rect.isPointInside({mouse.X, mouse.Y}))
+		return;
+
+	u16 x, y;
+	if (!screenPos(mouse.X, mouse.Y, x, y))
+		return;
+	u8 buttons = rfb_buttons(mouse);
+
+	if (mouse.Event == EMIE_MOUSE_WHEEL) {
+		/* A wheel step is a press and release of button 4 or 5 */
+		u8 wheel = mouse.Wheel > 0 ? 8 : 16;
+		queuePointer(x, y, buttons | wheel);
+		queuePointer(x, y, buttons);
+		return;
+	}
+	if (mouse.Event == EMIE_MOUSE_MOVED && buttons == m_last_buttons) {
+		/* Moves are merged: only the last one per frame is sent */
+		m_pending_move = true;
+		m_move_x = x;
+		m_move_y = y;
+		return;
+	}
+	m_pending_move = false;
+	m_last_buttons = buttons;
+	queuePointer(x, y, buttons);
 }
 
 void GUIScreenFocus::queueKey(const SEvent::SKeyInput &key)
@@ -140,8 +275,7 @@ bool GUIScreenFocus::preprocessEvent(const SEvent &event)
 	switch (event.EventType) {
 	case EET_KEY_INPUT_EVENT:
 		queueKey(event.KeyInput);
-		if (event.KeyInput.PressedDown && releaseComboHeld())
-			close(true);
+		trackRelease(event.KeyInput);
 		return true;
 	case EET_STRING_INPUT_EVENT: {
 		if (!event.StringInput.Str)
@@ -153,11 +287,8 @@ bool GUIScreenFocus::preprocessEvent(const SEvent &event)
 		return true;
 	}
 	case EET_MOUSE_INPUT_EVENT:
-		if (event.MouseInput.Event == EMIE_LMOUSE_LEFT_UP &&
-				m_release_rect.isPointInside({event.MouseInput.X,
-				event.MouseInput.Y}))
-			close(true);
-		/* Not forwarded to the screen yet, but never to the game either */
+		/* To the screen, never to the game */
+		handleMouse(event.MouseInput);
 		return true;
 	case EET_TOUCH_INPUT_EVENT:
 		if (event.TouchInput.Event == ETIE_LEFT_UP &&
@@ -172,6 +303,10 @@ bool GUIScreenFocus::preprocessEvent(const SEvent &event)
 
 void GUIScreenFocus::flushInput()
 {
+	if (m_pending_move) {
+		m_pending_move = false;
+		queuePointer(m_move_x, m_move_y, m_last_buttons);
+	}
 	if (m_events.empty())
 		return;
 	m_client->sendScreenInput(m_screen_id, m_events);
@@ -193,6 +328,8 @@ void GUIScreenFocus::close(bool notify_server)
 			ev.scancode = scancode;
 			m_events.push_back(ev);
 		}
+		if (m_last_buttons)
+			queuePointer(m_move_x, m_move_y, 0);
 		ScreenInputEvent ev;
 		ev.type = SCREEN_INPUT_CLOSED;
 		m_events.push_back(ev);

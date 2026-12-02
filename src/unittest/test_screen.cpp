@@ -120,6 +120,19 @@ void TestScreen::testInputRoundTrip()
 	UASSERT(out.type == SCREEN_INPUT_TEXT);
 	UASSERT(out.text == "héllo");
 
+	ScreenInputEvent ptr;
+	ptr.type = SCREEN_INPUT_POINTER;
+	ptr.x = 640;
+	ptr.y = 17;
+	ptr.buttons = 5;
+	std::stringstream ps(std::ios::binary | std::ios::in | std::ios::out);
+	ptr.serialize(ps);
+	out.deSerialize(ps);
+	UASSERT(out.type == SCREEN_INPUT_POINTER);
+	UASSERTEQ(u16, out.x, 640);
+	UASSERTEQ(u16, out.y, 17);
+	UASSERTEQ(u8, out.buttons, 5);
+
 	std::istringstream bad(std::string("\x09", 1), std::ios::binary);
 	EXCEPTION_CHECK(SerializationError, out.deSerialize(bad));
 }

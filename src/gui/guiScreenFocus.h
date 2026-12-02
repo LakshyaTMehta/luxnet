@@ -63,8 +63,20 @@ protected:
 	std::string getNameByID(s32 id) override { return ""; }
 
 private:
+	/* Setting screen_release_keys */
+	enum ReleaseMode {
+		RELEASE_CTRL_ALT,
+		RELEASE_CTRL_ALT_SHIFT,
+		RELEASE_RIGHT_CTRL,
+	};
+
 	void queueKey(const SEvent::SKeyInput &key);
+	bool isReleaseKey(u16 scancode) const;
 	bool releaseComboHeld() const;
+	void trackRelease(const SEvent::SKeyInput &key);
+	bool screenPos(s32 x, s32 y, u16 &sx, u16 &sy) const;
+	void queuePointer(u16 x, u16 y, u8 buttons);
+	void handleMouse(const SEvent::SMouseInput &mouse);
 	void flushInput();
 
 	Client *m_client;
@@ -75,4 +87,17 @@ private:
 	u64 m_open_time;
 	bool m_closed = false;
 	core::rect<s32> m_release_rect;
+
+	/* Release combination, VM host key style */
+	ReleaseMode m_release_mode = RELEASE_CTRL_ALT;
+	bool m_combo_armed = false;
+	bool m_combo_used = false;
+
+	/* Where the screen is drawn, for mapping the mouse */
+	core::rect<s32> m_screen_rect;
+	core::dimension2du m_screen_size;
+	u8 m_last_buttons = 0;
+	bool m_pending_move = false;
+	u16 m_move_x = 0;
+	u16 m_move_y = 0;
 };

@@ -337,6 +337,11 @@ keymap_slot32 (Hotbar slot 32) key
 
 [*Keyboard and Mouse]
 
+#    Keys that give the keyboard back to the game in a screen's focus view
+#    (like a VM host key). They release when pressed and let go without
+#    another key, so combinations such as Ctrl+Alt+Del still reach the screen.
+screen_release_keys (Screen release keys) enum ctrl+alt ctrl+alt,ctrl+alt+shift,right_ctrl
+
 #    Invert vertical mouse movement.
 #
 #    Requires: keyboard_mouse

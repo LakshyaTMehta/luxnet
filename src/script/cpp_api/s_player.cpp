@@ -422,6 +422,12 @@ void ScriptApiPlayer::on_screen_input(ServerActiveObject *player, u16 id,
 		case SCREEN_INPUT_CLOSED:
 			setstringfield(L, -1, "type", "closed");
 			break;
+		case SCREEN_INPUT_POINTER:
+			setstringfield(L, -1, "type", "pointer");
+			setintfield(L, -1, "x", event.x);
+			setintfield(L, -1, "y", event.y);
+			setintfield(L, -1, "buttons", event.buttons);
+			break;
 		}
 		lua_rawseti(L, -2, i++);
 	}

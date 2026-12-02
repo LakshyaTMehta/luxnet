@@ -974,6 +974,9 @@ enum ToServerCommand : u16
 				std::string utf-8 text
 			if type == 2 (closed):
 				nothing; the player left the focus view
+			if type == 3 (pointer):
+				u16 x, u16 y (screen pixels), u8 buttons (1 left, 2 middle,
+				4 right, 8 wheel up, 16 wheel down)
 	*/
 
 	TOSERVER_NUM_MSG_TYPES = 0x55,
