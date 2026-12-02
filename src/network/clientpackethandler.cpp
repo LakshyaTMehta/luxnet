@@ -1929,3 +1929,13 @@ void Client::handleCommand_SetLighting(NetworkPacket *pkt)
 		*pkt >> s.ao_gamma;
 	} while (0);
 }
+
+void Client::handleCommand_ScreenUpdate(NetworkPacket *pkt)
+{
+	// Handled once the client supports screen textures
+}
+
+void Client::handleCommand_ScreenFocus(NetworkPacket *pkt)
+{
+	// Handled once the client supports the screen focus view
+}

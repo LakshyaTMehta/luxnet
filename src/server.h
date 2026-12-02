@@ -18,6 +18,7 @@
 #include "threading/ordered_mutex.h"
 #include "translation.h"
 #include "sound_spec.h"
+#include "screen.h"
 #include <atomic>
 #include <csignal>
 #include <string>
@@ -242,6 +243,7 @@ public:
 	void handleCommand_SrpBytesM(NetworkPacket* pkt);
 	void handleCommand_HaveMedia(NetworkPacket *pkt);
 	void handleCommand_UpdateClientInfo(NetworkPacket *pkt);
+	void handleCommand_ScreenInput(NetworkPacket *pkt);
 
 	void ProcessData(NetworkPacket *pkt);
 
@@ -396,6 +398,13 @@ public:
 	void overrideDayNightRatio(RemotePlayer *player, bool do_override, float brightness);
 
 	void setLighting(RemotePlayer *player, const Lighting &lighting);
+
+	// Sends a screen update to one player, or to all players if nullptr.
+	// Clients that do not support screens are skipped.
+	void sendScreenUpdate(RemotePlayer *player, const ScreenUpdate &update);
+	// Opens or closes the screen focus view of a player.
+	// Returns false if the client does not support screens.
+	bool setScreenFocus(RemotePlayer *player, u16 id, bool open);
 
 	/* con::PeerHandler implementation. */
 	void peerAdded(con::IPeer *peer) override;

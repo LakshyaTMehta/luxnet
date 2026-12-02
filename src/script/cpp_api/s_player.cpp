@@ -10,6 +10,7 @@
 #include "lua_api/l_inventory.h"
 #include "lua_api/l_item.h"
 #include "util/string.h"
+#include "screen.h"
 
 void ScriptApiPlayer::on_newplayer(ServerActiveObject *player)
 {
@@ -366,4 +367,63 @@ void ScriptApiPlayer::player_inventory_OnTake(
 	lua_getfield(L, -1, "registered_on_player_inventory_actions");
 	pushPutTakeArguments("take", ma.from_inv, ma.from_list, ma.from_i, stack, player);
 	runCallbacks(4, RUN_CALLBACKS_MODE_FIRST);
+}
+
+static std::string codepoint_to_utf8(u32 cp)
+{
+	std::string out;
+	if (cp < 0x80) {
+		out += (char)cp;
+	} else if (cp < 0x800) {
+		out += (char)(0xC0 | (cp >> 6));
+		out += (char)(0x80 | (cp & 0x3F));
+	} else if (cp < 0x10000) {
+		out += (char)(0xE0 | (cp >> 12));
+		out += (char)(0x80 | ((cp >> 6) & 0x3F));
+		out += (char)(0x80 | (cp & 0x3F));
+	} else if (cp < 0x110000) {
+		out += (char)(0xF0 | (cp >> 18));
+		out += (char)(0x80 | ((cp >> 12) & 0x3F));
+		out += (char)(0x80 | ((cp >> 6) & 0x3F));
+		out += (char)(0x80 | (cp & 0x3F));
+	}
+	return out;
+}
+
+void ScriptApiPlayer::on_screen_input(ServerActiveObject *player, u16 id,
+		const std::vector<ScreenInputEvent> &events)
+{
+	SCRIPTAPI_PRECHECKHEADER
+
+	// Get core.registered_on_screen_input
+	lua_getglobal(L, "core");
+	lua_getfield(L, -1, "registered_on_screen_input");
+	// param 1
+	objectrefGetOrCreate(L, player);
+	// param 2
+	lua_pushinteger(L, id);
+	// param 3
+	lua_createtable(L, events.size(), 0);
+	int i = 1;
+	for (const ScreenInputEvent &event : events) {
+		lua_newtable(L);
+		switch (event.type) {
+		case SCREEN_INPUT_KEY:
+			setstringfield(L, -1, "type", "key");
+			setboolfield(L, -1, "pressed", event.pressed);
+			setintfield(L, -1, "scancode", event.scancode);
+			if (event.character != 0)
+				setstringfield(L, -1, "char", codepoint_to_utf8(event.character));
+			break;
+		case SCREEN_INPUT_TEXT:
+			setstringfield(L, -1, "type", "text");
+			setstringfield(L, -1, "text", event.text);
+			break;
+		case SCREEN_INPUT_CLOSED:
+			setstringfield(L, -1, "type", "closed");
+			break;
+		}
+		lua_rawseti(L, -2, i++);
+	}
+	runCallbacks(3, RUN_CALLBACKS_MODE_OR_SC);
 }

@@ -713,7 +713,35 @@ enum ToClientCommand : u16
 			u8[len] serialized ParticleParameters
 	*/
 
-	TOCLIENT_NUM_MSG_TYPES = 0x65,
+	TOCLIENT_SCREEN_UPDATE = 0x65,
+	/*
+		Updates (part of) the framebuffer of a dynamic screen texture.
+		Textures named "[screen:<id>:<w>x<h>" show this framebuffer.
+
+		u16 screen id
+		u16 width
+		u16 height
+		u8 pixel format (0 = RGB8, 1 = indexed 8-bit)
+		if pixel format == 1:
+			u16 palette size (1..256)
+			u32[palette size] colors (ARGB)
+		std::string (u32 length) data, zstd-compressed:
+			u16 rect count
+			for each rect:
+				u16 x, u16 y, u16 w, u16 h
+				u8[w * h * bytes per pixel] pixels, row-major
+	*/
+
+	TOCLIENT_SCREEN_FOCUS = 0x66,
+	/*
+		Opens or closes the fullscreen focus view of a screen.
+		While open, keyboard input is sent with TOSERVER_SCREEN_INPUT.
+
+		u16 screen id
+		u8 open (0 = close, 1 = open)
+	*/
+
+	TOCLIENT_NUM_MSG_TYPES = 0x67,
 };
 
 enum ToServerCommand : u16
@@ -923,7 +951,25 @@ enum ToServerCommand : u16
 		v2f32 max_fs_info
 	*/
 
-	TOSERVER_NUM_MSG_TYPES = 0x54,
+	TOSERVER_SCREEN_INPUT = 0x54,
+	/*
+		Input events captured by an open screen focus view.
+
+		u16 screen id
+		u16 event count
+		for each event:
+			u8 type
+			if type == 0 (key):
+				u8 pressed (0 = released, 1 = pressed)
+				u16 scancode (USB HID usage ID, same as SDL scancodes)
+				u32 character (unicode code point, 0 if none)
+			if type == 1 (text):
+				std::string utf-8 text
+			if type == 2 (closed):
+				nothing; the player left the focus view
+	*/
+
+	TOSERVER_NUM_MSG_TYPES = 0x55,
 };
 
 enum AuthMechanism

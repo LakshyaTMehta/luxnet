@@ -6,6 +6,7 @@
 #pragma once
 
 #include <ctime>
+#include <optional>
 #include "constants.h" // PEER_ID_INEXISTENT
 #include "player.h"
 #include "skyparams.h"
@@ -124,6 +125,9 @@ public:
 	u16 formspec_version = 0;
 
 	bool inventory_formspec_overridden = false;
+
+	// Screen id of the open screen focus view, if any
+	std::optional<u16> screen_focus;
 
 	/// returns PEER_ID_INEXISTENT when PlayerSAO is either
 	/// not yet present or about to be removed (e.g. leave).

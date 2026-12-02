@@ -13,6 +13,7 @@ struct InventoryLocation;
 struct ItemStack;
 struct ToolCapabilities;
 struct PlayerHPChangeReason;
+struct ScreenInputEvent;
 class ServerActiveObject;
 
 class ScriptApiPlayer : virtual public ScriptApiBase
@@ -38,6 +39,8 @@ public:
 	void on_playerReceiveFields(ServerActiveObject *player,
 			const std::string &formname, const StringMap &fields);
 	void on_authplayer(const std::string &name, const std::string &ip, bool is_success);
+	void on_screen_input(ServerActiveObject *player, u16 id,
+			const std::vector<ScreenInputEvent> &events);
 
 	// Player inventory callbacks
 	// Return number of accepted items to be moved

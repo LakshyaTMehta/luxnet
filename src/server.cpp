@@ -3742,6 +3742,53 @@ void Server::setLighting(RemotePlayer *player, const Lighting &lighting)
 	SendSetLighting(player->getPeerId(), lighting);
 }
 
+void Server::sendScreenUpdate(RemotePlayer *player, const ScreenUpdate &update)
+{
+	std::ostringstream os(std::ios::binary);
+	update.serialize(os);
+	const std::string data = os.str();
+
+	std::vector<session_t> peer_ids;
+	if (player) {
+		if (player->getPeerId() == PEER_ID_INEXISTENT)
+			return;
+		peer_ids.push_back(player->getPeerId());
+	} else {
+		peer_ids = m_clients.getClientIDs();
+	}
+
+	for (session_t peer_id : peer_ids) {
+		RemoteClient *client = m_clients.getClientNoEx(peer_id);
+		if (!client || client->net_proto_version < SCREEN_MIN_PROTOCOL_VERSION)
+			continue;
+
+		NetworkPacket pkt(TOCLIENT_SCREEN_UPDATE, data.size(), peer_id);
+		pkt.putRawString(data);
+		Send(&pkt);
+	}
+}
+
+bool Server::setScreenFocus(RemotePlayer *player, u16 id, bool open)
+{
+	sanity_check(player);
+	session_t peer_id = player->getPeerId();
+	RemoteClient *client = m_clients.getClientNoEx(peer_id);
+	if (!client || client->net_proto_version < SCREEN_MIN_PROTOCOL_VERSION)
+		return false;
+
+	if (open)
+		player->screen_focus = id;
+	else if (player->screen_focus == id)
+		player->screen_focus.reset();
+	else
+		return true; // a different screen (or none) is focused
+
+	NetworkPacket pkt(TOCLIENT_SCREEN_FOCUS, 3, peer_id);
+	pkt << id << (u8)(open ? 1 : 0);
+	Send(&pkt);
+	return true;
+}
+
 void Server::notifyPlayers(const std::wstring &msg)
 {
 	SendChatMessage(PEER_ID_INEXISTENT, ChatMessage(msg));

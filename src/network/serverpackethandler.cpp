@@ -30,6 +30,7 @@
 #include "util/pointedthing.h"
 #include "util/srp.h"
 #include "clientdynamicinfo.h"
+#include "util/serialize.h"
 
 #include <algorithm>
 
@@ -1793,4 +1794,46 @@ void Server::handleCommand_UpdateClientInfo(NetworkPacket *pkt)
 	session_t peer_id = pkt->getPeerId();
 	RemoteClient *client = getClient(peer_id, CS_Invalid);
 	client->setDynamicInfo(info);
+}
+
+void Server::handleCommand_ScreenInput(NetworkPacket *pkt)
+{
+	session_t peer_id = pkt->getPeerId();
+	RemotePlayer *player = m_env->getPlayer(peer_id);
+	if (!player) {
+		warningstream << FUNCTION_NAME << ": player is null" << std::endl;
+		return;
+	}
+
+	PlayerSAO *playersao = player->getPlayerSAO();
+	if (!playersao) {
+		warningstream << FUNCTION_NAME << ": player SAO is null" << std::endl;
+		return;
+	}
+
+	std::istringstream is(std::string(pkt->getRemainingNoCopy()), std::ios::binary);
+	u16 id = readU16(is);
+	u16 count = readU16(is);
+	if (count > SCREEN_MAX_INPUT_EVENTS) {
+		warningstream << "Too many screen input events from "
+			<< player->getName() << ", ignoring" << std::endl;
+		return;
+	}
+
+	std::vector<ScreenInputEvent> events(count);
+	for (ScreenInputEvent &event : events)
+		event.deSerialize(is);
+
+	// Only accept input for the screen the server focused
+	if (player->screen_focus != id)
+		return;
+
+	for (const ScreenInputEvent &event : events) {
+		if (event.type == SCREEN_INPUT_CLOSED) {
+			player->screen_focus.reset();
+			break;
+		}
+	}
+
+	m_script->on_screen_input(playersao, id, events);
 }

@@ -470,6 +470,7 @@ set(independent_SRCS
 	object_properties.cpp
 	particles.cpp
 	profiler.cpp
+	screen.cpp
 	serialization.cpp
 	settings.cpp
 	sound_spec.cpp

@@ -18,6 +18,8 @@
 #include "scripting_server.h"
 #include "server.h"
 #include "serverenvironment.h"
+#include "screen.h"
+#include "exceptions.h"
 
 #include <algorithm>
 
@@ -409,6 +411,125 @@ int ModApiServer::l_show_formspec(lua_State *L)
 	return 1;
 }
 
+static u16 check_screen_id(lua_State *L, int index)
+{
+	lua_Integer id = luaL_checkinteger(L, index);
+	if (id < 0 || id > U16_MAX)
+		throw LuaError("screen id must be in range 0..65535");
+	return id;
+}
+
+static u16 get_screen_u16_field(lua_State *L, int table, const char *name)
+{
+	lua_getfield(L, table, name);
+	if (!lua_isnumber(L, -1))
+		throw LuaError(std::string("screen field '") + name + "' must be a number");
+	lua_Integer value = lua_tointeger(L, -1);
+	lua_pop(L, 1);
+	if (value < 0 || value > U16_MAX)
+		throw LuaError(std::string("screen field '") + name + "' is out of range");
+	return value;
+}
+
+// screen_update(playername or nil, id, def)
+int ModApiServer::l_screen_update(lua_State *L)
+{
+	GET_ENV_PTR_NO_MAP_LOCK;
+
+	RemotePlayer *player = nullptr;
+	if (!lua_isnoneornil(L, 1)) {
+		player = env->getPlayer(luaL_checkstring(L, 1));
+		if (!player) {
+			lua_pushboolean(L, false);
+			return 1;
+		}
+	}
+
+	ScreenUpdate update;
+	update.id = check_screen_id(L, 2);
+	luaL_checktype(L, 3, LUA_TTABLE);
+
+	update.width = get_screen_u16_field(L, 3, "width");
+	update.height = get_screen_u16_field(L, 3, "height");
+
+	std::string format = getstringfield_default(L, 3, "format", "rgb8");
+	if (format == "rgb8")
+		update.format = SCREEN_PIXFMT_RGB8;
+	else if (format == "indexed")
+		update.format = SCREEN_PIXFMT_INDEXED8;
+	else
+		throw LuaError("unknown screen pixel format '" + format + "'");
+
+	if (update.format == SCREEN_PIXFMT_INDEXED8) {
+		lua_getfield(L, 3, "palette");
+		luaL_checktype(L, -1, LUA_TTABLE);
+		size_t n = lua_objlen(L, -1);
+		for (size_t i = 1; i <= n; i++) {
+			lua_rawgeti(L, -1, i);
+			video::SColor color;
+			if (!read_color(L, -1, &color))
+				throw LuaError("invalid color in screen palette");
+			update.palette.push_back(color.color);
+			lua_pop(L, 1);
+		}
+		lua_pop(L, 1);
+	}
+
+	lua_getfield(L, 3, "rects");
+	if (!lua_isnil(L, -1)) {
+		luaL_checktype(L, -1, LUA_TTABLE);
+		int rects = lua_gettop(L);
+		size_t n = lua_objlen(L, rects);
+		update.rects.reserve(n);
+		for (size_t i = 1; i <= n; i++) {
+			lua_rawgeti(L, rects, i);
+			int t = lua_gettop(L);
+			luaL_checktype(L, t, LUA_TTABLE);
+			ScreenRect r;
+			r.x = get_screen_u16_field(L, t, "x");
+			r.y = get_screen_u16_field(L, t, "y");
+			r.w = get_screen_u16_field(L, t, "w");
+			r.h = get_screen_u16_field(L, t, "h");
+			lua_getfield(L, t, "data");
+			size_t len;
+			const char *data = lua_tolstring(L, -1, &len);
+			if (!data)
+				throw LuaError("screen rect 'data' must be a string");
+			r.pixels.assign(data, len);
+			lua_pop(L, 2);
+			update.rects.push_back(std::move(r));
+		}
+	}
+	lua_pop(L, 1);
+
+	try {
+		update.validate();
+	} catch (SerializationError &e) {
+		throw LuaError(e.what());
+	}
+
+	getServer(L)->sendScreenUpdate(player, update);
+	lua_pushboolean(L, true);
+	return 1;
+}
+
+// screen_focus(playername, id, open)
+int ModApiServer::l_screen_focus(lua_State *L)
+{
+	GET_ENV_PTR_NO_MAP_LOCK;
+
+	RemotePlayer *player = env->getPlayer(luaL_checkstring(L, 1));
+	u16 id = check_screen_id(L, 2);
+	bool open = readParam<bool>(L, 3);
+	if (!player) {
+		lua_pushboolean(L, false);
+		return 1;
+	}
+
+	lua_pushboolean(L, getServer(L)->setScreenFocus(player, id, open));
+	return 1;
+}
+
 // get_current_modname()
 int ModApiServer::l_get_current_modname(lua_State *L)
 {
@@ -700,6 +821,8 @@ void ModApiServer::Initialize(lua_State *L, int top)
 	API_FCT(chat_send_all);
 	API_FCT(chat_send_player);
 	API_FCT(show_formspec);
+	API_FCT(screen_update);
+	API_FCT(screen_focus);
 	API_FCT(sound_play);
 	API_FCT(sound_stop);
 	API_FCT(sound_fade);
