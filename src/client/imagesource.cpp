@@ -1555,13 +1555,13 @@ bool ImageSource::generateImagePart(std::string_view part_of_name,
 			baseimg = img;
 		}
 		/*
-			[screen:<id>:<w>x<h>
+			[display:<id>:<w>x<h>
 			Dynamic screen texture. Starts out black; the texture source
 			updates it in place when the server sends screen updates.
 		*/
-		else if (str_starts_with(part_of_name, "[screen:")) {
+		else if (str_starts_with(part_of_name, "[display:")) {
 			if (baseimg)
-				COMPLAIN_INVALID("use of [screen as non-base image");
+				COMPLAIN_INVALID("use of [display as non-base image");
 
 			Strfnd sf(part_of_name);
 			sf.next(":");

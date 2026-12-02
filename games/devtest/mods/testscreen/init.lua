@@ -16,7 +16,7 @@ local palette = {
 	"#FF5555", "#FF55FF", "#FFFF55", "#FFFFFF",
 }
 
-local texture = ("[screen:%d:%dx%d"):format(SCREEN_ID, W, H)
+local texture = ("[display:%d:%dx%d"):format(SCREEN_ID, W, H)
 
 core.register_node("testscreen:screen", {
 	description = "Screen Test Node\n" ..

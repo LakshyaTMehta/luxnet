@@ -139,7 +139,7 @@ public:
 	virtual void rebuildImagesAndTextures()=0;
 
 	/**
-	 * Overwrites the pixels of all textures created from "[screen:<id>:..."
+	 * Overwrites the pixels of all textures created from "[display:<id>:..."
 	 * with @p image, scaled to each texture's size.
 	 * Must be called from the main thread.
 	 */

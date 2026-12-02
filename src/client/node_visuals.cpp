@@ -549,7 +549,7 @@ void NodeVisuals::fillNodeVisuals(NodeDefManager *ndef, Client *client, void *pr
 			if (!dim.Width || !dim.Height) // error
 				continue;
 			// Screen textures are updated in place, which needs a 2D texture
-			if (str_starts_with(image, "[screen:"))
+			if (str_starts_with(image, "[display:"))
 				continue;
 			sizes[v2u32(dim)].emplace_back(image);
 		}

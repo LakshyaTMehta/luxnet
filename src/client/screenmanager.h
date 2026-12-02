@@ -20,7 +20,7 @@ struct ScreenUpdate;
 
 /*
  * Client side of dynamic screens: keeps one framebuffer per screen id and
- * pushes it into every "[screen:<id>:..." texture when the server updates it.
+ * pushes it into every "[display:<id>:..." texture when the server updates it.
  * Main thread only.
  */
 class ScreenManager

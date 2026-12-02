@@ -716,7 +716,7 @@ enum ToClientCommand : u16
 	TOCLIENT_SCREEN_UPDATE = 0x65,
 	/*
 		Updates (part of) the framebuffer of a dynamic screen texture.
-		Textures named "[screen:<id>:<w>x<h>" show this framebuffer.
+		Textures named "[display:<id>:<w>x<h>" show this framebuffer.
 
 		u16 screen id
 		u16 width

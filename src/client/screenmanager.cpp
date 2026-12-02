@@ -80,7 +80,7 @@ video::ITexture *ScreenManager::getTexture(u16 id)
 		return nullptr;
 
 	const core::dimension2du size = it->second->getDimension();
-	const std::string name = "[screen:" + std::to_string(id) + ":" +
+	const std::string name = "[display:" + std::to_string(id) + ":" +
 		std::to_string(size.Width) + "x" + std::to_string(size.Height);
 
 	/* A newly created texture starts out black, so fill it right away */

@@ -10,7 +10,7 @@
 
 /*
 	Dynamic screens: framebuffers that the server updates at runtime and that
-	the client shows through "[screen:<id>:<w>x<h>" textures. While a player
+	the client shows through "[display:<id>:<w>x<h>" textures. While a player
 	has a screen focused, the client forwards raw keyboard input for it.
 */
 

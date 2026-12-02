@@ -1104,7 +1104,7 @@ embedding a whole image, this may vary by use case.
 
 *See notes: `TEXMOD_UPSCALE`*
 
-#### `[screen:<id>:<w>x<h>`
+#### `[display:<id>:<w>x<h>`
 
 * `id`: screen id (0 to 65535)
 * `w`, `h`: texture size
@@ -7458,7 +7458,7 @@ Screen functions
 --------
 
 Screens are framebuffers that mods update at runtime. Clients show them through
-`[screen:<id>:<w>x<h>` textures (see texture modifiers), which are updated in
+`[display:<id>:<w>x<h>` textures (see texture modifiers), which are updated in
 place, so they are suitable for live content such as emulators or terminals.
 A player can also be put into a fullscreen *focus view* of a screen, which sends
 every key press to the server until the player presses Ctrl+Alt.

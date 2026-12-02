@@ -165,7 +165,7 @@ private:
 	std::vector<TextureInfo> m_textureinfo_cache;
 	// Maps a texture name to an index in the former.
 	std::unordered_map<std::string, u32> m_name_to_id;
-	// Texture ids created from "[screen:<id>:..." strings, by screen id
+	// Texture ids created from "[display:<id>:..." strings, by screen id
 	std::unordered_map<u16, std::vector<u32>> m_screen_textures;
 	// The two former containers are behind this mutex
 	std::mutex m_textureinfo_cache_mutex;
@@ -431,8 +431,8 @@ u32 TextureSource::generateTexture(const std::string &name)
 	m_textureinfo_cache.emplace_back(std::move(ti));
 	m_name_to_id[name] = id;
 
-	if (str_starts_with(name, "[screen:")) {
-		s32 screen_id = mystoi(name.substr(8, name.find(':', 8) - 8));
+	if (str_starts_with(name, "[display:")) {
+		s32 screen_id = mystoi(name.substr(9, name.find(':', 9) - 9));
 		if (screen_id >= 0 && screen_id <= U16_MAX)
 			m_screen_textures[screen_id].push_back(id);
 	}
