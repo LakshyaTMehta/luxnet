@@ -23,6 +23,7 @@
 #include "gameparams.h"
 #include "gettext.h"
 #include "gui/guiChatConsole.h"
+#include "gui/guiScreenFocus.h"
 #include "texturesource.h"
 #include "gui/mainmenumanager.h"
 #include "gui/profilergraph.h"
@@ -2191,6 +2192,7 @@ const ClientEventHandler Game::clientEventHandler[CLIENTEVENT_MAX] = {
 	{&Game::handleClientEvent_OverrideDayNightRatio},
 	{&Game::handleClientEvent_CloudParams},
 	{&Game::handleClientEvent_UpdateCamera},
+	{&Game::handleClientEvent_ScreenFocus},
 };
 
 void Game::handleClientEvent_None(ClientEvent *event, CameraOrientation *cam)
@@ -2512,6 +2514,28 @@ void Game::handleClientEvent_UpdateCamera(ClientEvent *event, CameraOrientation 
 	// no parameters to update here, this just makes sure the camera is in the
 	// state it should be after something was changed.
 	updateCameraMode();
+}
+
+void Game::handleClientEvent_ScreenFocus(ClientEvent *event, CameraOrientation *cam)
+{
+	const u16 id = event->screen_focus.id;
+
+	if (m_screen_focus && m_screen_focus->isClosed())
+		m_screen_focus.reset();
+
+	if (!event->screen_focus.open) {
+		if (m_screen_focus && m_screen_focus->getScreenId() == id) {
+			m_screen_focus->close(false);
+			m_screen_focus.reset();
+		}
+		return;
+	}
+
+	if (m_screen_focus)
+		m_screen_focus->close(false);
+
+	m_screen_focus = make_irr<GUIScreenFocus>(guienv, guiroot, -1,
+			&g_menumgr, client, id);
 }
 
 void Game::processClientEvents(CameraOrientation *cam)

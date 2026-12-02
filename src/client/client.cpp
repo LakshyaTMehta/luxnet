@@ -14,6 +14,7 @@
 #include "client/mesh_generator_thread.h"
 #include "client/particles.h"
 #include "client/screenmanager.h"
+#include "screen.h"
 #include "client/renderingengine.h"
 #include "client/sound.h"
 #include "client/texturesource.h"
@@ -2188,4 +2189,23 @@ ModChannel* Client::getModChannel(const std::string &channel)
 const std::string &Client::getFormspecPrepend() const
 {
 	return m_env.getLocalPlayer()->formspec_prepend;
+}
+
+void Client::sendScreenInput(u16 id, const std::vector<ScreenInputEvent> &events)
+{
+	size_t i = 0;
+
+	while (i < events.size()) {
+		size_t count = std::min<size_t>(events.size() - i, SCREEN_MAX_INPUT_EVENTS);
+		std::ostringstream os(std::ios::binary);
+
+		writeU16(os, id);
+		writeU16(os, count);
+		for (size_t end = i + count; i < end; i++)
+			events[i].serialize(os);
+
+		NetworkPacket pkt(TOSERVER_SCREEN_INPUT, os.str().size());
+		pkt.putRawString(os.str());
+		Send(&pkt);
+	}
 }

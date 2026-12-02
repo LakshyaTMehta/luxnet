@@ -37,6 +37,7 @@ enum ClientEventType : u8
 	CE_OVERRIDE_DAY_NIGHT_RATIO,
 	CE_CLOUD_PARAMS,
 	CE_UPDATE_CAMERA,
+	CE_SCREEN_FOCUS,
 	CLIENTEVENT_MAX,
 };
 
@@ -125,6 +126,11 @@ struct ClientEvent
 			f32 speed_x;
 			f32 speed_y;
 		} cloud_params;
+		struct
+		{
+			u16 id;
+			bool open;
+		} screen_focus;
 		SunParams *sun_params;
 		MoonParams *moon_params;
 		StarParams *star_params;

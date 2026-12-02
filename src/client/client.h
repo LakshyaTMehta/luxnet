@@ -40,6 +40,7 @@ class MapDatabase;
 class MeshUpdateManager;
 class Minimap;
 class ScreenManager;
+struct ScreenInputEvent;
 class ModChannelMgr;
 class MtEventManager;
 class NetworkPacket;
@@ -239,6 +240,7 @@ public:
 	void sendReady();
 	void sendHaveMedia(const std::vector<u32> &tokens);
 	void sendUpdateClientInfo(const ClientDynamicInfo &info);
+	void sendScreenInput(u16 id, const std::vector<ScreenInputEvent> &events);
 
 	ClientEnvironment& getEnv() { return m_env; }
 	ITextureSource *tsrc() { return getTextureSource(); }

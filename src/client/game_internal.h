@@ -26,6 +26,7 @@
 /* DO NOT INCLUDE THIS FROM OUTSIDE GAME.CPP */
 
 class Game;
+class GUIScreenFocus;
 class GameUI;
 class SoundMaker;
 class Server;
@@ -290,6 +291,7 @@ private:
 		CameraOrientation *cam);
 	void handleClientEvent_CloudParams(ClientEvent *event, CameraOrientation *cam);
 	void handleClientEvent_UpdateCamera(ClientEvent *event, CameraOrientation *cam);
+	void handleClientEvent_ScreenFocus(ClientEvent *event, CameraOrientation *cam);
 
 	void updateChat(f32 dtime);
 
@@ -334,6 +336,7 @@ private:
 	Hud *hud = nullptr;
 	Minimap *mapper = nullptr;
 	GameFormSpec m_game_formspec;
+	irr_ptr<GUIScreenFocus> m_screen_focus;
 
 	// Map server hud ids to client hud ids
 	std::unordered_map<u32, u32> m_hud_server_to_client;

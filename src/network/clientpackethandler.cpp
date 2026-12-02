@@ -1949,5 +1949,14 @@ void Client::handleCommand_ScreenUpdate(NetworkPacket *pkt)
 
 void Client::handleCommand_ScreenFocus(NetworkPacket *pkt)
 {
-	// Handled once the client supports the screen focus view
+	u16 id;
+	u8 open;
+
+	*pkt >> id >> open;
+
+	ClientEvent *event = new ClientEvent();
+	event->type = CE_SCREEN_FOCUS;
+	event->screen_focus.id = id;
+	event->screen_focus.open = open != 0;
+	m_client_event_queue.push(event);
 }
