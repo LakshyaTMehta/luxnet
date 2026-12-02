@@ -35,7 +35,15 @@ public:
 	void regenerateGui(v2u32 screensize) override;
 	void drawMenu() override;
 	bool preprocessEvent(const SEvent &event) override;
-	bool OnEvent(const SEvent &event) override { return true; }
+	/*
+	 * Swallow input, but let GUI events through: returning true for
+	 * EGET_ELEMENT_FOCUS_LOST would make Irrlicht keep us focused after we
+	 * quit, and the focus reference would later be dropped twice.
+	 */
+	bool OnEvent(const SEvent &event) override
+	{
+		return event.EventType != EET_GUI_EVENT;
+	}
 
 protected:
 	std::wstring getLabelByID(s32 id) override { return L""; }
