@@ -1555,6 +1555,29 @@ bool ImageSource::generateImagePart(std::string_view part_of_name,
 			baseimg = img;
 		}
 		/*
+			[screen:<id>:<w>x<h>
+			Dynamic screen texture. Starts out black; the texture source
+			updates it in place when the server sends screen updates.
+		*/
+		else if (str_starts_with(part_of_name, "[screen:")) {
+			if (baseimg)
+				COMPLAIN_INVALID("use of [screen as non-base image");
+
+			Strfnd sf(part_of_name);
+			sf.next(":");
+			std::string id_str = sf.next(":");
+			u32 width  = stoi(sf.next("x"));
+			u32 height = stoi(sf.next(""));
+			if (id_str.empty() || !string_allowed(id_str, "0123456789") ||
+					stoi(id_str) > U16_MAX)
+				COMPLAIN_INVALID("screen id");
+			CHECK_DIM(width, height);
+
+			baseimg = driver->createImage(video::ECF_A8R8G8B8,
+					core::dimension2d<u32>(width, height));
+			baseimg->fill(video::SColor(255, 0, 0, 0));
+		}
+		/*
 			[png:base64
 			Decodes a PNG image in base64 form.
 			Use core.encode_png and core.encode_base64

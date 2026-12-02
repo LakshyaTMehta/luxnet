@@ -13,6 +13,7 @@
 #include "clientmedia.h"
 #include "client/mesh_generator_thread.h"
 #include "client/particles.h"
+#include "client/screenmanager.h"
 #include "client/renderingengine.h"
 #include "client/sound.h"
 #include "client/texturesource.h"
@@ -152,6 +153,7 @@ Client::Client(
 		tsrc, this
 	),
 	m_particle_manager(std::make_unique<ParticleManager>(&m_env)),
+	m_screen_manager(std::make_unique<ScreenManager>(tsrc)),
 	m_allow_login_or_register(allow_login_or_register),
 	m_server_ser_ver(SER_FMT_VER_INVALID),
 	m_last_chat_message_sent(time(NULL)),

@@ -137,6 +137,13 @@ public:
 	 * So you have to re-get all textures anyway.
 	 */
 	virtual void rebuildImagesAndTextures()=0;
+
+	/**
+	 * Overwrites the pixels of all textures created from "[screen:<id>:..."
+	 * with @p image, scaled to each texture's size.
+	 * Must be called from the main thread.
+	 */
+	virtual void updateScreenTextures(u16 id, video::IImage *image)=0;
 };
 
 IWritableTextureSource *createTextureSource();

@@ -34,6 +34,8 @@
 #include "gettext.h"
 #include "skyparams.h"
 #include "particles.h"
+#include "screen.h"
+#include "client/screenmanager.h"
 #include <memory>
 #include <sstream>
 
@@ -1932,7 +1934,17 @@ void Client::handleCommand_SetLighting(NetworkPacket *pkt)
 
 void Client::handleCommand_ScreenUpdate(NetworkPacket *pkt)
 {
-	// Handled once the client supports screen textures
+	std::istringstream is(std::string(pkt->getRemainingNoCopy()), std::ios::binary);
+	ScreenUpdate update;
+
+	try {
+		update.deSerialize(is);
+	} catch (SerializationError &e) {
+		errorstream << "Client: invalid screen update: " << e.what() << std::endl;
+		return;
+	}
+
+	m_screen_manager->applyUpdate(update);
 }
 
 void Client::handleCommand_ScreenFocus(NetworkPacket *pkt)

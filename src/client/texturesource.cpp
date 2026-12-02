@@ -14,6 +14,7 @@
 #include "settings.h"
 #include "texturepaths.h"
 #include "util/thread.h"
+#include "util/string.h"
 
 // Represents a to-be-generated texture for queuing purposes
 struct TextureRequest
@@ -114,6 +115,8 @@ public:
 	// Shall be called from the main thread.
 	void rebuildImagesAndTextures();
 
+	void updateScreenTextures(u16 id, video::IImage *image);
+
 	video::SColor getTextureAverageColor(const std::string &name);
 
 	core::dimension2du getTextureDimensions(const std::string &image);
@@ -162,6 +165,8 @@ private:
 	std::vector<TextureInfo> m_textureinfo_cache;
 	// Maps a texture name to an index in the former.
 	std::unordered_map<std::string, u32> m_name_to_id;
+	// Texture ids created from "[screen:<id>:..." strings, by screen id
+	std::unordered_map<u16, std::vector<u32>> m_screen_textures;
 	// The two former containers are behind this mutex
 	std::mutex m_textureinfo_cache_mutex;
 
@@ -426,6 +431,12 @@ u32 TextureSource::generateTexture(const std::string &name)
 	m_textureinfo_cache.emplace_back(std::move(ti));
 	m_name_to_id[name] = id;
 
+	if (str_starts_with(name, "[screen:")) {
+		s32 screen_id = mystoi(name.substr(8, name.find(':', 8) - 8));
+		if (screen_id >= 0 && screen_id <= U16_MAX)
+			m_screen_textures[screen_id].push_back(id);
+	}
+
 	return id;
 }
 
@@ -680,5 +691,30 @@ void TextureSource::setImageCaching(bool enabled)
 			it.second.image->drop();
 		}
 		m_image_cache.clear();
+	}
+}
+
+void TextureSource::updateScreenTextures(u16 id, video::IImage *image)
+{
+	sanity_check(std::this_thread::get_id() == m_main_thread);
+
+	MutexAutoLock lock(m_textureinfo_cache_mutex);
+	auto it = m_screen_textures.find(id);
+	if (it == m_screen_textures.end())
+		return;
+
+	for (u32 texture_id : it->second) {
+		video::ITexture *tex = m_textureinfo_cache[texture_id].texture;
+		if (!tex)
+			continue;
+		void *dst = tex->lock(video::ETLM_WRITE_ONLY);
+		if (!dst)
+			continue;
+		const core::dimension2du &size = tex->getSize();
+		image->copyToScaling(dst, size.Width, size.Height,
+				tex->getColorFormat(), tex->getPitch());
+		tex->unlock();
+		if (tex->hasMipMaps())
+			tex->regenerateMipMapLevels();
 	}
 }
