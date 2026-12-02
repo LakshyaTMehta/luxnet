@@ -3,7 +3,8 @@
 --
 -- For a smooth 32 fps picture set `dedicated_server_step = 0.03`.
 
-local SCREEN_ID = 1
+-- High id, so it does not collide with screens of other mods
+local SCREEN_ID = 65535
 local W, H = 256, 160
 local BAR_H = 16
 local FPS = 32
