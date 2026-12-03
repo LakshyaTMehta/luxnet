@@ -23,6 +23,14 @@
 #define HID_LSHIFT 225
 #define HID_RSHIFT 229
 
+/* USB HID usage IDs of the extra keys */
+#define HID_ESC   41
+#define HID_TAB   43
+#define HID_RIGHT 79
+#define HID_LEFT  80
+#define HID_DOWN  81
+#define HID_UP    82
+
 /* How long the "press Ctrl+Alt to release" hint stays visible */
 #define HINT_DURATION_MS 3000
 
@@ -39,6 +47,22 @@ GUIScreenFocus::GUIScreenFocus(gui::IGUIEnvironment *env,
 		m_release_mode = RELEASE_RIGHT_CTRL;
 	else if (keys == "ctrl+alt+shift")
 		m_release_mode = RELEASE_CTRL_ALT_SHIFT;
+
+#ifdef __ANDROID__
+	m_show_extra_keys = true;
+#else
+	m_show_extra_keys = g_settings->getBool("screen_extra_keys");
+#endif
+	m_extra_keys = {
+		{L"Esc", HID_ESC, false},
+		{L"Tab", HID_TAB, false},
+		{L"Ctrl", HID_LCTRL, true},
+		{L"Alt", HID_LALT, true},
+		{L"←", HID_LEFT, false},
+		{L"↑", HID_UP, false},
+		{L"↓", HID_DOWN, false},
+		{L"→", HID_RIGHT, false},
+	};
 }
 
 void GUIScreenFocus::regenerateGui(v2u32 screensize)
@@ -50,20 +74,39 @@ void GUIScreenFocus::regenerateGui(v2u32 screensize)
 /* Gap kept around the screen, in pixels */
 #define SCREEN_MARGIN 4
 
-/* Largest rect with the screen's aspect ratio that fits the window, minus
+/* Largest rect with the screen's aspect ratio that fits the area, minus
  * a thin margin. Fractional scaling: whole-number steps left most of a
- * large window empty (an 800x600 screen stayed 1x on a 1080p window). */
-static core::rect<s32> fit_rect(core::dimension2du src, core::dimension2du dst)
+ * large window empty (an 800x600 screen stayed 1x on a 1080p window).
+ * With top set it hugs the top edge, above where a soft keyboard opens. */
+static core::rect<s32> fit_rect(core::dimension2du src, core::rect<s32> area,
+		bool top)
 {
-	s32 avail_w = std::max<s32>((s32)dst.Width - 2 * SCREEN_MARGIN, 1);
-	s32 avail_h = std::max<s32>((s32)dst.Height - 2 * SCREEN_MARGIN, 1);
+	s32 avail_w = std::max<s32>(area.getWidth() - 2 * SCREEN_MARGIN, 1);
+	s32 avail_h = std::max<s32>(area.getHeight() - 2 * SCREEN_MARGIN, 1);
 	f32 scale = std::min((f32)avail_w / src.Width, (f32)avail_h / src.Height);
 
 	s32 w = src.Width * scale;
 	s32 h = src.Height * scale;
-	s32 x = ((s32)dst.Width - w) / 2;
-	s32 y = ((s32)dst.Height - h) / 2;
+	s32 x = area.UpperLeftCorner.X + (area.getWidth() - w) / 2;
+	s32 y = area.UpperLeftCorner.Y + (top ? SCREEN_MARGIN :
+			(area.getHeight() - h) / 2);
 	return core::rect<s32>(x, y, x + w, y + h);
+}
+
+/* Lays the extra keys out in a row left of the Release button */
+void GUIScreenFocus::layoutExtraKeys(core::dimension2du window, s32 h)
+{
+	const s32 gap = SCREEN_MARGIN;
+	const s32 n = m_extra_keys.size();
+	s32 avail = m_release_rect.UpperLeftCorner.X - 2 * gap;
+	s32 w = std::min<s32>(h * 3 / 2, avail / n - gap);
+	w = std::max<s32>(w, 1);
+
+	s32 x = SCREEN_MARGIN;
+	for (ExtraKey &key : m_extra_keys) {
+		key.rect = core::rect<s32>(x, SCREEN_MARGIN, x + w, SCREEN_MARGIN + h);
+		x += w + gap;
+	}
 }
 
 /* Release button in the top-right corner, big enough for a finger:
@@ -84,23 +127,42 @@ void GUIScreenFocus::drawMenu()
 	driver->draw2DRectangle(video::SColor(255, 0, 0, 0),
 			core::rect<s32>(0, 0, window.Width, window.Height));
 
+	gui::IGUIFont *font = Environment->getSkin()->getFont();
+	m_release_rect = release_rect(window, RenderingEngine::getDisplayDensity());
+
+	/* With the extra keys the screen goes below them, at the top */
+	core::rect<s32> area(0, 0, window.Width, window.Height);
+	if (m_show_extra_keys) {
+		layoutExtraKeys(window, m_release_rect.getHeight());
+		area.UpperLeftCorner.Y = m_release_rect.LowerRightCorner.Y;
+	}
+
 	if (!m_texture)
 		m_texture = m_client->getScreenManager()->getTexture(m_screen_id);
 
 	if (m_texture) {
 		const core::dimension2du size = m_texture->getOriginalSize();
 		m_screen_size = size;
-		m_screen_rect = fit_rect(size, window);
+		m_screen_rect = fit_rect(size, area, m_show_extra_keys);
 		driver->draw2DImage(m_texture, m_screen_rect,
 				core::rect<s32>(0, 0, size.Width, size.Height));
 	}
 
-	gui::IGUIFont *font = Environment->getSkin()->getFont();
-	m_release_rect = release_rect(window, RenderingEngine::getDisplayDensity());
 	driver->draw2DRectangle(video::SColor(150, 40, 46, 56), m_release_rect);
 	std::wstring release = wstrgettext("Release");
 	font->draw(release.c_str(), m_release_rect,
 			video::SColor(255, 230, 235, 240), true, true);
+
+	if (m_show_extra_keys) {
+		for (const ExtraKey &key : m_extra_keys) {
+			video::SColor bg = key.active ?
+				video::SColor(220, 70, 110, 170) :
+				video::SColor(150, 40, 46, 56);
+			driver->draw2DRectangle(bg, key.rect);
+			font->draw(key.label, key.rect,
+					video::SColor(255, 230, 235, 240), true, true);
+		}
+	}
 
 	if (porting::getTimeMs() - m_open_time < HINT_DURATION_MS) {
 		std::wstring hint = m_release_mode == RELEASE_RIGHT_CTRL ?
@@ -214,14 +276,68 @@ static u8 rfb_buttons(const SEvent::SMouseInput &mouse)
 		(mouse.isRightPressed() ? 4 : 0);
 }
 
+/* Handles a tap on the extra keys row; false if it missed */
+bool GUIScreenFocus::pressExtraKey(s32 x, s32 y)
+{
+	if (!m_show_extra_keys)
+		return false;
+
+	for (ExtraKey &key : m_extra_keys) {
+		if (!key.rect.isPointInside({x, y}))
+			continue;
+		if (key.sticky) {
+			/* Held down until the next key, or tapped again */
+			key.active = !key.active;
+			queueScancode(key.scancode, key.active);
+		} else {
+			queueScancode(key.scancode, true);
+			queueScancode(key.scancode, false);
+			releaseStickyKeys();
+		}
+		return true;
+	}
+	return false;
+}
+
+void GUIScreenFocus::releaseStickyKeys()
+{
+	for (ExtraKey &key : m_extra_keys) {
+		if (key.sticky && key.active) {
+			key.active = false;
+			queueScancode(key.scancode, false);
+		}
+	}
+}
+
+/* Whether a point is on one of the buttons drawn over the screen */
+static bool on_button(const core::rect<s32> &release,
+		const std::vector<core::rect<s32>> &keys, s32 x, s32 y)
+{
+	if (release.isPointInside({x, y}))
+		return true;
+	for (const core::rect<s32> &r : keys) {
+		if (r.isPointInside({x, y}))
+			return true;
+	}
+	return false;
+}
+
 void GUIScreenFocus::handleMouse(const SEvent::SMouseInput &mouse)
 {
-	if (mouse.Event == EMIE_LMOUSE_LEFT_UP &&
-			m_release_rect.isPointInside({mouse.X, mouse.Y})) {
-		close(true);
-		return;
+	if (mouse.Event == EMIE_LMOUSE_LEFT_UP) {
+		if (m_release_rect.isPointInside({mouse.X, mouse.Y})) {
+			close(true);
+			return;
+		}
+		if (pressExtraKey(mouse.X, mouse.Y))
+			return;
 	}
-	if (m_release_rect.isPointInside({mouse.X, mouse.Y}))
+	std::vector<core::rect<s32>> keys;
+	if (m_show_extra_keys) {
+		for (const ExtraKey &key : m_extra_keys)
+			keys.push_back(key.rect);
+	}
+	if (on_button(m_release_rect, keys, mouse.X, mouse.Y))
 		return;
 
 	u16 x, y;
@@ -248,23 +364,32 @@ void GUIScreenFocus::handleMouse(const SEvent::SMouseInput &mouse)
 	queuePointer(x, y, buttons);
 }
 
+void GUIScreenFocus::queueScancode(u16 scancode, bool pressed)
+{
+	ScreenInputEvent ev;
+	ev.type = SCREEN_INPUT_KEY;
+	ev.pressed = pressed;
+	ev.scancode = scancode;
+	m_events.push_back(ev);
+
+	if (pressed)
+		m_held.insert(scancode);
+	else
+		m_held.erase(scancode);
+}
+
 void GUIScreenFocus::queueKey(const SEvent::SKeyInput &key)
 {
 	if (key.SystemKeyCode == 0 || key.SystemKeyCode > U16_MAX)
 		return;
 
-	ScreenInputEvent ev;
-	ev.type = SCREEN_INPUT_KEY;
-	ev.pressed = key.PressedDown;
-	ev.scancode = key.SystemKeyCode;
+	queueScancode(key.SystemKeyCode, key.PressedDown);
 	if (key.PressedDown && key.Char >= 0x20)
-		ev.character = key.Char;
-	m_events.push_back(ev);
+		m_events.back().character = key.Char;
 
-	if (key.PressedDown)
-		m_held.insert(ev.scancode);
-	else
-		m_held.erase(ev.scancode);
+	/* A key let go ends a sticky Ctrl or Alt from the extra keys */
+	if (!key.PressedDown && !isReleaseKey(key.SystemKeyCode))
+		releaseStickyKeys();
 }
 
 bool GUIScreenFocus::preprocessEvent(const SEvent &event)
@@ -284,18 +409,24 @@ bool GUIScreenFocus::preprocessEvent(const SEvent &event)
 		ev.type = SCREEN_INPUT_TEXT;
 		ev.text = wide_to_utf8(event.StringInput.Str->c_str());
 		m_events.push_back(ev);
+		releaseStickyKeys();
 		return true;
 	}
 	case EET_MOUSE_INPUT_EVENT:
 		/* To the screen, never to the game */
 		handleMouse(event.MouseInput);
 		return true;
-	case EET_TOUCH_INPUT_EVENT:
-		if (event.TouchInput.Event == ETIE_LEFT_UP &&
-				m_release_rect.isPointInside({event.TouchInput.X,
-				event.TouchInput.Y}))
+	case EET_TOUCH_INPUT_EVENT: {
+		if (event.TouchInput.Event != ETIE_LEFT_UP)
+			return true;
+		s32 x = event.TouchInput.X;
+		s32 y = event.TouchInput.Y;
+		if (m_release_rect.isPointInside({x, y}))
 			close(true);
+		else
+			pressExtraKey(x, y);
 		return true;
+	}
 	default:
 		return GUIModalMenu::preprocessEvent(event);
 	}

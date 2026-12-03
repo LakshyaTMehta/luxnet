@@ -132,6 +132,7 @@ void set_default_settings()
 
 	// Keymap
 	settings->setDefault("screen_release_keys", "ctrl+alt");
+	settings->setDefault("screen_extra_keys", "false");
 	settings->setDefault("keymap_forward", "SYSTEM_SCANCODE_26|GAMEPAD_AXIS_MINUS_1"); // KEY_KEY_W|Left Joystick
 	settings->setDefault("keymap_autoforward", "");
 	settings->setDefault("keymap_backward", "SYSTEM_SCANCODE_22|GAMEPAD_AXIS_PLUS_1"); // KEY_KEY_S|Left Joystick

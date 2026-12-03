@@ -342,6 +342,10 @@ keymap_slot32 (Hotbar slot 32) key
 #    another key, so combinations such as Ctrl+Alt+Del still reach the screen.
 screen_release_keys (Screen release keys) enum ctrl+alt ctrl+alt,ctrl+alt+shift,right_ctrl
 
+#    Show a row of keys touch keyboards lack (Esc, Tab, Ctrl, Alt, arrows)
+#    in a screen's focus view. Always shown on Android.
+screen_extra_keys (Screen extra keys) bool false
+
 #    Invert vertical mouse movement.
 #
 #    Requires: keyboard_mouse

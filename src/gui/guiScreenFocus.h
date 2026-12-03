@@ -70,7 +70,20 @@ private:
 		RELEASE_RIGHT_CTRL,
 	};
 
+	/* A button of the extra keys row (touch screens lack these keys) */
+	struct ExtraKey {
+		const wchar_t *label;
+		u16 scancode;
+		bool sticky; /* a modifier: applies to the next key */
+		core::rect<s32> rect;
+		bool active = false;
+	};
+
 	void queueKey(const SEvent::SKeyInput &key);
+	void queueScancode(u16 scancode, bool pressed);
+	void layoutExtraKeys(core::dimension2du window, s32 h);
+	bool pressExtraKey(s32 x, s32 y);
+	void releaseStickyKeys();
 	bool isReleaseKey(u16 scancode) const;
 	bool releaseComboHeld() const;
 	void trackRelease(const SEvent::SKeyInput &key);
@@ -87,6 +100,8 @@ private:
 	u64 m_open_time;
 	bool m_closed = false;
 	core::rect<s32> m_release_rect;
+	bool m_show_extra_keys = false;
+	std::vector<ExtraKey> m_extra_keys;
 
 	/* Release combination, VM host key style */
 	ReleaseMode m_release_mode = RELEASE_CTRL_ALT;
