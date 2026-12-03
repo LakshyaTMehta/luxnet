@@ -56,7 +56,9 @@ import java.util.Objects;
 public class GameActivity extends SDLActivity {
 	@Override
 	protected String getMainSharedObject() {
-		return getContext().getApplicationInfo().nativeLibraryDir + "/libluanti.so";
+		// The program library, named in getLibraries()
+		return getContext().getApplicationInfo().nativeLibraryDir + "/lib" +
+			getLibraries()[0] + ".so";
 	}
 
 	@Override
