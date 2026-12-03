@@ -6,6 +6,9 @@ android {
 	defaultConfig {
 		minSdkVersion 21
 		compileSdk = 36
+		// Library modules build native code for every ABI unless filtered
+		if (findProperty('abis'))
+			ndk { abiFilters(*findProperty('abis').split(',')) }
 		externalNativeBuild {
 			cmake {
 				arguments "-DANDROID_STL=c++_shared",
@@ -30,7 +33,8 @@ android {
 		abi {
 			enable true
 			reset()
-			include 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+			// -Pabis=arm64-v8a builds just one, which is much faster
+			include(*(findProperty('abis') ?: 'armeabi-v7a,arm64-v8a,x86,x86_64').split(','))
 		}
 	}
 
