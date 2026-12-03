@@ -3831,10 +3831,17 @@ void the_game(volatile std::sig_atomic_t *kill,
 	Game game;
 	std::string error_message;
 
+	errordata.joined = false;
+
 	try {
 
 		if (game.startup(kill, input, rendering_engine, start_data,
 				errordata, &chat_backend)) {
+			errordata.joined = true;
+			if (!errordata.notice.empty()) {
+				chat_backend.addMessage(L"", utf8_to_wide(errordata.notice));
+				errordata.notice.clear();
+			}
 			game.run();
 		}
 

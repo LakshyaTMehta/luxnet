@@ -55,6 +55,35 @@ static void dump_start_data(const GameStartData &data)
 }
 #endif
 
+/*
+ * After a game that a server move led to: if the new server did not let us
+ * in (wrong password, not running, full...), go back to the server that
+ * moved us and say why in chat, instead of ending up in the main menu.
+ * Returns whether the next join is that return.
+ */
+static bool return_after_transfer(GameErrorData &errordata,
+		const GameStartData &start_data)
+{
+	if (errordata.return_address.empty())
+		return false;
+
+	const bool failed = !errordata.joined && !errordata.message.empty() &&
+		errordata.transfer_address.empty();
+	if (failed) {
+		const std::string where = start_data.address + ":" +
+			itos(start_data.socket_port);
+		errordata.notice = fmtgettext("Could not travel to %s: %s",
+			where.c_str(), errordata.message.c_str());
+		errorstream << errordata.notice << std::endl;
+		errordata.transfer_address = errordata.return_address;
+		errordata.transfer_port = errordata.return_port;
+		errordata.message.clear();
+	}
+	// Once in, a later move starts from this server
+	errordata.return_address.clear();
+	return failed;
+}
+
 ClientLauncher::~ClientLauncher()
 {
 	delete input;
@@ -175,6 +204,8 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 	GameErrorData errordata;
 
 	bool first_loop = true;
+	// The next join goes back to the server that moved us
+	bool returning = false;
 
 	/*
 		Menu-game loop
@@ -208,9 +239,15 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 				core::rect<s32>(0, 0, 10000, 10000));
 
 			/* The last server moved us to another: join it directly, as
-			 * the same player (name and password are kept) */
+			 * the same player (name and password are kept). Remember the
+			 * old one in case the new one does not let us in. */
 			const bool transfer = !errordata.transfer_address.empty();
 			if (transfer) {
+				if (!returning) {
+					errordata.return_address = start_data.address;
+					errordata.return_port = start_data.socket_port;
+				}
+				returning = false;
 				start_data.address = errordata.transfer_address;
 				start_data.socket_port = errordata.transfer_port;
 				start_data.mode = GameStartData::GM_JOIN;
@@ -247,6 +284,8 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 				errordata,
 				chat_backend
 			);
+
+			returning = return_after_transfer(errordata, start_data);
 #ifdef NDEBUG
 		} catch (std::exception &e) {
 			errordata.message = "Some exception: " + debug_describe_exc(e);

@@ -7567,6 +7567,9 @@ The client then reports the new server like any other.
       is not online or their client is too old to move (it stays on this
       server).
     * The client leaves on its own; on_leaveplayer runs as usual.
+    * If the other server does not let the client in (wrong password, not
+      running, full...), the client joins this server again and shows the
+      reason in chat; on_joinplayer runs as for any join.
 * `core.get_server_port()`
     * Returns the UDP port this server listens on (`--port` or the `port`
       setting), e.g. for telling other servers where to send players.
