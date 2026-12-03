@@ -9,6 +9,7 @@
 #pragma once
 
 #include "playing_sound.h"
+#include "live_stream.h"
 #include "al_extensions.h"
 #include "sound_constants.h"
 #include "sound_manager_messages.h"
@@ -60,6 +61,9 @@ private:
 	f32 m_stream_timer = STREAM_BIGSTEP_TIME;
 
 	std::vector<std::weak_ptr<PlayingSound>> m_sounds_fading;
+
+	// audio streams from the server, by stream id
+	std::unordered_map<u32, std::unique_ptr<LiveAudioStream>> m_live_streams;
 
 	// if true, all sounds will be directly paused after creation
 	bool m_is_paused = false;
@@ -148,6 +152,9 @@ private:
 	void updateSoundPosVel(sound_handle_t sound, const v3f &pos_, const v3f &vel_);
 
 	void printPlayingSounds(bool rate_limit);
+
+	void audioStreamData(AudioStreamPacket &&packet);
+	void audioStreamStop(u32 id);
 
 protected:
 	/* Thread stuff */

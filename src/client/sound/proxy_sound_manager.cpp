@@ -154,4 +154,14 @@ void ProxySoundManager::printPlayingSounds()
 	send(sound_manager_messages_to_mgr::PrintPlayingSounds{});
 }
 
+void ProxySoundManager::audioStreamData(AudioStreamPacket &&packet)
+{
+	send(sound_manager_messages_to_mgr::AudioStreamData{std::move(packet)});
+}
+
+void ProxySoundManager::audioStreamStop(u32 id)
+{
+	send(sound_manager_messages_to_mgr::AudioStreamStop{id});
+}
+
 } // namespace sound

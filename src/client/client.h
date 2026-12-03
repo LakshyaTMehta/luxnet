@@ -219,6 +219,8 @@ public:
 	void handleCommand_ScreenUpdate(NetworkPacket *pkt);
 	void handleCommand_ScreenFocus(NetworkPacket *pkt);
 	void handleCommand_ScreenRemove(NetworkPacket *pkt);
+	void handleCommand_AudioStream(NetworkPacket *pkt);
+	void handleCommand_AudioStreamStop(NetworkPacket *pkt);
 	void handleCommand_Camera(NetworkPacket* pkt);
 
 	void ProcessData(NetworkPacket *pkt);

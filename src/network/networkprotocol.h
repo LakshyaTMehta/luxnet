@@ -748,7 +748,30 @@ enum ToClientCommand : u16
 		u16 screen id
 	*/
 
-	TOCLIENT_NUM_MSG_TYPES = 0x68,
+	TOCLIENT_AUDIO_STREAM = 0x68,
+	/*
+		Audio of a stream that the client plays at a position.
+
+		u32 stream id
+		u8 reset (1: the packets start with the codec headers, start a
+			new decoder)
+		u8 codec (1 = raw Vorbis packets, mono)
+		v3f32 position, in nodes
+		f32 gain
+		u16 packet count
+		for each packet:
+			std::string (u32 length) codec packet
+	*/
+
+	TOCLIENT_AUDIO_STREAM_STOP = 0x69,
+	/*
+		Stop playing a stream (the player stopped listening, or the stream
+		was removed).
+
+		u32 stream id
+	*/
+
+	TOCLIENT_NUM_MSG_TYPES = 0x6A,
 };
 
 enum ToServerCommand : u16

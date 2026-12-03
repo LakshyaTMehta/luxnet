@@ -6,6 +6,7 @@
 
 #include "irr_v3d.h"
 #include "config.h"
+#include "audio_stream.h"
 #include <limits>
 #include <string>
 #include <unordered_map>
@@ -131,6 +132,13 @@ public:
 	 * Prints all currently playing sounds, for debugging.
 	 */
 	virtual void printPlayingSounds() = 0;
+
+	/**
+	 * Plays audio of a stream from the server (see audio_stream.h).
+	 * Does nothing without sound.
+	 */
+	virtual void audioStreamData(AudioStreamPacket &&packet) {}
+	virtual void audioStreamStop(u32 id) {}
 
 	/**
 	 * Get and reset the list of sounds that were stopped.

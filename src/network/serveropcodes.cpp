@@ -217,4 +217,6 @@ const ClientCommandFactory clientCommandFactoryTable[TOCLIENT_NUM_MSG_TYPES] =
 	{ "TOCLIENT_SCREEN_UPDATE",            2, true }, // 0x65
 	{ "TOCLIENT_SCREEN_FOCUS",             0, true }, // 0x66
 	{ "TOCLIENT_SCREEN_REMOVE",            0, true }, // 0x67
+	{ "TOCLIENT_AUDIO_STREAM",             0, true }, // 0x68
+	{ "TOCLIENT_AUDIO_STREAM_STOP",        0, true }, // 0x69
 };

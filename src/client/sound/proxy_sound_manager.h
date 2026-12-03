@@ -57,6 +57,9 @@ public:
 	void updateSoundPosVel(sound_handle_t sound, const v3f &pos_, const v3f &vel_) override;
 
 	void printPlayingSounds() override;
+
+	void audioStreamData(AudioStreamPacket &&packet) override;
+	void audioStreamStop(u32 id) override;
 };
 
 } // namespace sound

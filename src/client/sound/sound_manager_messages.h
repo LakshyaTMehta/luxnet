@@ -6,6 +6,7 @@
 
 #include "client/sound.h"
 #include "sound_spec.h"
+#include "audio_stream.h"
 #include <variant>
 
 namespace sound {
@@ -27,6 +28,8 @@ namespace sound_manager_messages_to_mgr {
 	struct FadeSound { sound_handle_t soundid; f32 step; f32 target_gain; };
 	struct UpdateSoundPosVel { sound_handle_t sound; v3f pos_; v3f vel_; };
 
+	struct AudioStreamData { AudioStreamPacket packet; };
+	struct AudioStreamStop { u32 id; };
 	struct PrintPlayingSounds{};
 
 	struct PleaseStop {};
@@ -50,6 +53,8 @@ using SoundManagerMsgToMgr = std::variant<
 		sound_manager_messages_to_mgr::StopSound,
 		sound_manager_messages_to_mgr::FadeSound,
 		sound_manager_messages_to_mgr::UpdateSoundPosVel,
+		sound_manager_messages_to_mgr::AudioStreamData,
+		sound_manager_messages_to_mgr::AudioStreamStop,
 
 		sound_manager_messages_to_mgr::PrintPlayingSounds,
 

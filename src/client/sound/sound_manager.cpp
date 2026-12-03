@@ -357,6 +357,9 @@ void OpenALSoundManager::step(f32 dtime)
 
 	doFades(dtime);
 	stepStreams(dtime);
+
+	for (auto &it : m_live_streams)
+		it.second->step();
 }
 
 void OpenALSoundManager::pauseAll()
@@ -365,6 +368,8 @@ void OpenALSoundManager::pauseAll()
 		PlayingSound &snd = *snd_p.second;
 		snd.pause();
 	}
+	for (auto &it : m_live_streams)
+		it.second->pause();
 	m_is_paused = true;
 }
 
@@ -374,6 +379,8 @@ void OpenALSoundManager::resumeAll()
 		PlayingSound &snd = *snd_p.second;
 		snd.resume();
 	}
+	for (auto &it : m_live_streams)
+		it.second->resume();
 	m_is_paused = false;
 }
 
@@ -500,6 +507,37 @@ void OpenALSoundManager::updateSoundPosVel(sound_handle_t id, const v3f &pos_,
 
 /* Thread stuff */
 
+void OpenALSoundManager::audioStreamData(AudioStreamPacket &&packet)
+{
+	auto it = m_live_streams.find(packet.id);
+	if (it == m_live_streams.end()) {
+		// Joining a stream needs its codec headers
+		if (!packet.reset)
+			return;
+		ALuint source_id;
+		alGenSources(1, &source_id);
+		if (warn_if_al_error("audioStreamData (alGenSources)") != AL_NO_ERROR)
+			return;
+		it = m_live_streams.emplace(packet.id,
+				std::make_unique<LiveAudioStream>(packet.id, source_id)).first;
+		infostream << "Audio stream " << packet.id << " started" << std::endl;
+		if (m_is_paused)
+			it->second->pause();
+	}
+	it->second->feed(std::move(packet));
+}
+
+void OpenALSoundManager::audioStreamStop(u32 id)
+{
+	auto it = m_live_streams.find(id);
+	if (it == m_live_streams.end())
+		return;
+	infostream << "Audio stream " << id << " stopped after "
+			<< it->second->decodedSamples() << " samples, "
+			<< it->second->underruns() << " underruns" << std::endl;
+	m_live_streams.erase(it);
+}
+
 void *OpenALSoundManager::run()
 {
 	using namespace sound_manager_messages_to_mgr;
@@ -539,6 +577,11 @@ void *OpenALSoundManager::run()
 			mgr.fadeSound(msg.soundid, msg.step, msg.target_gain); return Result::Ok; }
 		Result operator()(UpdateSoundPosVel &&msg) {
 			mgr.updateSoundPosVel(msg.sound, msg.pos_, msg.vel_); return Result::Ok; }
+
+		Result operator()(AudioStreamData &&msg) {
+			mgr.audioStreamData(std::move(msg.packet)); return Result::Ok; }
+		Result operator()(AudioStreamStop &&msg) {
+			mgr.audioStreamStop(msg.id); return Result::Ok; }
 
 		Result operator()(PrintPlayingSounds &&msg) {
 			mgr.printPlayingSounds(false); return Result::Ok; }

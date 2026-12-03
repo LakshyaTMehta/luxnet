@@ -35,6 +35,7 @@
 #include "skyparams.h"
 #include "particles.h"
 #include "screen.h"
+#include "audio_stream.h"
 #include "client/screenmanager.h"
 #include <memory>
 #include <sstream>
@@ -1967,4 +1968,27 @@ void Client::handleCommand_ScreenRemove(NetworkPacket *pkt)
 
 	*pkt >> id;
 	m_screen_manager->removeScreen(id);
+}
+
+void Client::handleCommand_AudioStream(NetworkPacket *pkt)
+{
+	std::istringstream is(std::string(pkt->getRemainingNoCopy()), std::ios::binary);
+	AudioStreamPacket packet;
+
+	try {
+		packet.deSerialize(is);
+	} catch (SerializationError &e) {
+		errorstream << "Client: invalid audio stream packet: " << e.what() << std::endl;
+		return;
+	}
+
+	m_sound->audioStreamData(std::move(packet));
+}
+
+void Client::handleCommand_AudioStreamStop(NetworkPacket *pkt)
+{
+	u32 id;
+
+	*pkt >> id;
+	m_sound->audioStreamStop(id);
 }
