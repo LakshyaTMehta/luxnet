@@ -174,10 +174,16 @@ void GUIPasswordChange::acceptInput()
 
 bool GUIPasswordChange::processInput()
 {
-	if (m_newpass != m_newpass_confirm) {
+	// An empty new password would lock the player out of their own
+	// account, e.g. after Enter in the old password field
+	const bool empty = m_newpass.empty();
+	if (empty || m_newpass != m_newpass_confirm) {
 		gui::IGUIElement *e = getElementFromId(ID_message);
-		if (e != NULL)
+		if (e != NULL) {
+			e->setText(empty ? wstrgettext("The new password is empty!").c_str() :
+				wstrgettext("Passwords do not match!").c_str());
 			e->setVisible(true);
+		}
 		return false;
 	}
 	m_client->sendChangePassword(wide_to_utf8(m_oldpass), wide_to_utf8(m_newpass));
@@ -221,9 +227,14 @@ bool GUIPasswordChange::OnEvent(const SEvent &event)
 			}
 		}
 		if (event.GUIEvent.EventType == gui::EGET_EDITBOX_ENTER) {
+			// Enter goes on to the next field; only the last one submits
 			switch (event.GUIEvent.Caller->getID()) {
 			case ID_oldPassword:
+				Environment->setFocus(getElementFromId(ID_newPassword1));
+				return true;
 			case ID_newPassword1:
+				Environment->setFocus(getElementFromId(ID_newPassword2));
+				return true;
 			case ID_newPassword2:
 				acceptInput();
 				if (processInput())
