@@ -243,7 +243,8 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 			 * old one in case the new one does not let us in. */
 			const bool transfer = !errordata.transfer_address.empty();
 			if (transfer) {
-				if (!returning) {
+				const bool back = returning;
+				if (!back) {
 					errordata.return_address = start_data.address;
 					errordata.return_port = start_data.socket_port;
 				}
@@ -252,6 +253,10 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 				start_data.socket_port = errordata.transfer_port;
 				if (!errordata.transfer_password.empty())
 					start_data.password = errordata.transfer_password;
+				actionstream << "Moving to " << start_data.address << ":" <<
+					start_data.socket_port << (back ? " (back)" : "") <<
+					(errordata.transfer_password.empty() ? "" :
+					", with the password changed in game") << std::endl;
 				errordata.transfer_password.clear();
 				start_data.mode = GameStartData::GM_JOIN;
 				errordata.transfer_address.clear();
@@ -457,11 +462,12 @@ bool ClientLauncher::launch_game(GameErrorData &errordata, GameStartData &start_
 {
 	std::string &error_message = errordata.message;
 
-	// Prepare and check the start data to launch a game
-	if (cmd_args.exists("password"))
+	// Prepare and check the start data to launch a game. A server move
+	// keeps the password in use, which may have been changed in game.
+	if (cmd_args.exists("password") && !transfer)
 		start_data.password = cmd_args.get("password");
 
-	if (cmd_args.exists("password-file")) {
+	if (cmd_args.exists("password-file") && !transfer) {
 		std::ifstream passfile(cmd_args.get("password-file"));
 		if (passfile.good()) {
 			std::getline(passfile, start_data.password);
