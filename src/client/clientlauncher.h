@@ -32,7 +32,8 @@ private:
 	void config_guienv();
 
 	bool launch_game(GameErrorData &errordata,
-		GameStartData &start_data, const Settings &cmd_args);
+		GameStartData &start_data, const Settings &cmd_args,
+		bool transfer);
 
 	void main_menu(MainMenuData *menudata);
 

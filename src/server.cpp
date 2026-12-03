@@ -4779,3 +4779,18 @@ u16 Server::getProtocolVersionMax()
 {
 	return LATEST_PROTOCOL_VERSION;
 }
+
+bool Server::transferPlayer(RemotePlayer *player, const std::string &address,
+		u16 port)
+{
+	sanity_check(player);
+	session_t peer_id = player->getPeerId();
+	RemoteClient *client = m_clients.getClientNoEx(peer_id);
+	if (!client || client->net_proto_version < TRANSFER_MIN_PROTOCOL_VERSION)
+		return false;
+
+	NetworkPacket pkt(TOCLIENT_TRANSFER, 2 + address.size() + 2, peer_id);
+	pkt << address << port;
+	Send(&pkt);
+	return true;
+}

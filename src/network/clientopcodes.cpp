@@ -117,6 +117,7 @@ const ToClientCommandHandler toClientCommandTable[TOCLIENT_NUM_MSG_TYPES] =
 	{ "TOCLIENT_SCREEN_REMOVE",            TOCLIENT_STATE_CONNECTED, &Client::handleCommand_ScreenRemove }, // 0x67,
 	{ "TOCLIENT_AUDIO_STREAM",             TOCLIENT_STATE_CONNECTED, &Client::handleCommand_AudioStream }, // 0x68,
 	{ "TOCLIENT_AUDIO_STREAM_STOP",        TOCLIENT_STATE_CONNECTED, &Client::handleCommand_AudioStreamStop }, // 0x69,
+	{ "TOCLIENT_TRANSFER",                 TOCLIENT_STATE_CONNECTED, &Client::handleCommand_Transfer }, // 0x6A,
 };
 
 const static ServerCommandFactory null_command_factory = { nullptr, 0, false };

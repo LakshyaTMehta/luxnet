@@ -73,4 +73,8 @@ struct GameErrorData
 	// Whether the server has requested a reconnect
 	bool reconnect_requested = false;
 	std::string message;
+
+	// Where the server moved us (TOCLIENT_TRANSFER); empty if it did not
+	std::string transfer_address;
+	u16 transfer_port = 0;
 };

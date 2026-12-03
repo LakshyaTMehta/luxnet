@@ -207,13 +207,25 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 			guiroot = guienv->addStaticText(L"",
 				core::rect<s32>(0, 0, 10000, 10000));
 
-			bool should_run_game = launch_game(errordata, start_data, cmd_args);
+			/* The last server moved us to another: join it directly, as
+			 * the same player (name and password are kept) */
+			const bool transfer = !errordata.transfer_address.empty();
+			if (transfer) {
+				start_data.address = errordata.transfer_address;
+				start_data.socket_port = errordata.transfer_port;
+				start_data.mode = GameStartData::GM_JOIN;
+				errordata.transfer_address.clear();
+				errordata.message.clear();
+			}
+
+			bool should_run_game = launch_game(errordata, start_data, cmd_args,
+					transfer);
 
 			// Reset the reconnect_requested flag
 			errordata.reconnect_requested = false;
 
 			// If skip_main_menu, we only want to startup once
-			if (skip_main_menu && !first_loop)
+			if (skip_main_menu && !first_loop && !transfer)
 				break;
 			first_loop = false;
 
@@ -257,8 +269,8 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 		if (!g_settings_path.empty())
 			g_settings->updateConfigFile(g_settings_path.c_str());
 
-		// If no main menu, show error and exit
-		if (skip_main_menu) {
+		// If no main menu, show error and exit (unless moving on)
+		if (skip_main_menu && errordata.transfer_address.empty()) {
 			if (!errordata.message.empty())
 				retval = false;
 			break;
@@ -399,7 +411,7 @@ void ClientLauncher::config_guienv()
 }
 
 bool ClientLauncher::launch_game(GameErrorData &errordata, GameStartData &start_data,
-		const Settings &cmd_args)
+		const Settings &cmd_args, bool transfer)
 {
 	std::string &error_message = errordata.message;
 
@@ -423,7 +435,7 @@ bool ClientLauncher::launch_game(GameErrorData &errordata, GameStartData &start_
 	/*
 	 * Show the GUI menu
 	 */
-	if (!skip_main_menu) {
+	if (!skip_main_menu && !transfer) {
 		// Initialize menu data
 		MainMenuData menudata(errordata);
 		(GameClientData &)menudata = start_data;

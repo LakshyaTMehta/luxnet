@@ -62,6 +62,7 @@ core.features = {
 	screens = true,
 	-- only if the engine was built with libvorbisenc
 	audio_streams = core.audio_stream_create ~= nil,
+	player_transfer = true,
 }
 
 function core.has_feature(arg)

@@ -91,10 +91,13 @@
 	PROTOCOL VERSION 56
 		Add TOCLIENT_AUDIO_STREAM and TOCLIENT_AUDIO_STREAM_STOP
 		[voxvm fork, not upstream]
+	PROTOCOL VERSION 57
+		Add TOCLIENT_TRANSFER
+		[voxvm fork, not upstream]
 */
 
 // Note: Also update core.protocol_versions in builtin when bumping
-const u16 LATEST_PROTOCOL_VERSION = 56;
+const u16 LATEST_PROTOCOL_VERSION = 57;
 
 // See also formspec [Version History] in doc/lua_api.md
 const u16 FORMSPEC_API_VERSION = 12;

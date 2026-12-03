@@ -1218,6 +1218,13 @@ inline void Game::updateInteractTimers(f32 dtime)
  */
 bool Game::checkConnection()
 {
+	if (client->transferRequested()) {
+		// The launcher joins the other server next, skipping the menu
+		errordata->transfer_address = client->transferAddress();
+		errordata->transfer_port = client->transferPort();
+		return false;
+	}
+
 	if (client->accessDenied()) {
 		// May be mod-provided, thus may contain color and translation
 		const std::string reason = wide_to_utf8(

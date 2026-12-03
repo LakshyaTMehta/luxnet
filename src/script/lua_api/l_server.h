@@ -76,6 +76,12 @@ private:
 	// audio_stream_remove(id)
 	static int l_audio_stream_remove(lua_State *L);
 
+	// transfer_player(name, address, port)
+	static int l_transfer_player(lua_State *L);
+
+	// get_server_port()
+	static int l_get_server_port(lua_State *L);
+
 	// sound_play(spec, parameters)
 	static int l_sound_play(lua_State *L);
 

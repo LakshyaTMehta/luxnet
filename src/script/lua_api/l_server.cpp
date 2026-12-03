@@ -585,6 +585,36 @@ int ModApiServer::l_screen_focus(lua_State *L)
 	return 1;
 }
 
+// transfer_player(name, address, port)
+int ModApiServer::l_transfer_player(lua_State *L)
+{
+	GET_ENV_PTR_NO_MAP_LOCK;
+
+	RemotePlayer *player = env->getPlayer(luaL_checkstring(L, 1));
+	std::string address = luaL_checkstring(L, 2);
+	lua_Integer port = luaL_checkinteger(L, 3);
+	if (address.empty() || address.size() > 255)
+		throw LuaError("transfer address must be 1 to 255 characters");
+	if (port < 1 || port > 65535)
+		throw LuaError("transfer port must be 1 to 65535");
+	if (!player) {
+		lua_pushboolean(L, false);
+		return 1;
+	}
+
+	lua_pushboolean(L, getServer(L)->transferPlayer(player, address, port));
+	return 1;
+}
+
+// get_server_port()
+int ModApiServer::l_get_server_port(lua_State *L)
+{
+	NO_MAP_LOCK_REQUIRED;
+
+	lua_pushinteger(L, getServer(L)->getPort());
+	return 1;
+}
+
 // audio_stream_create(def)
 int ModApiServer::l_audio_stream_create(lua_State *L)
 {
@@ -944,6 +974,8 @@ void ModApiServer::Initialize(lua_State *L, int top)
 	API_FCT(screen_remove);
 	API_FCT(screen_update);
 	API_FCT(screen_focus);
+	API_FCT(transfer_player);
+	API_FCT(get_server_port);
 #if USE_AUDIO_STREAMS
 	API_FCT(audio_stream_create);
 	API_FCT(audio_stream_push);

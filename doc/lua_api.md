@@ -6342,6 +6342,8 @@ Utilities
       -- and `core.audio_stream_remove`. Only if the engine was built with
       -- libvorbisenc (voxvm fork)
       audio_streams = true,
+      -- `core.transfer_player` and `core.get_server_port` (voxvm fork)
+      player_transfer = true,
   }
   ```
 
@@ -7547,6 +7549,27 @@ skipped silently.
 * `core.audio_stream_remove(id)`
     * Stops the stream for every listener and frees `id`.
     * Returns `false` if `id` is unknown.
+
+Player transfer functions
+-------------------------
+
+A server can send a player on to another server. The client leaves this
+server and joins the other one directly, without the main menu in between,
+with the same name and password; the other server authenticates it like
+any other join (and registers the name on a first visit, if it allows that).
+The client then reports the new server like any other.
+
+* `core.transfer_player(name, address, port)`
+    * `address`: host name or IP address of the other server (1 to 255
+      characters), as the client will see it
+    * `port`: its UDP port
+    * Returns `true` if the client was told to move. `false` if the player
+      is not online or their client is too old to move (it stays on this
+      server).
+    * The client leaves on its own; on_leaveplayer runs as usual.
+* `core.get_server_port()`
+    * Returns the UDP port this server listens on (`--port` or the `port`
+      setting), e.g. for telling other servers where to send players.
 
 Formspec functions
 --------

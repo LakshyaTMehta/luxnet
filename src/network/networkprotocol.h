@@ -14,6 +14,9 @@ constexpr u16 SERVER_PROTOCOL_VERSION_MIN = 37;
 // Client's supported network protocol range
 constexpr u16 CLIENT_PROTOCOL_VERSION_MIN = 37;
 
+// Clients that understand TOCLIENT_TRANSFER
+constexpr u16 TRANSFER_MIN_PROTOCOL_VERSION = 57;
+
 extern const u16 FORMSPEC_API_VERSION;
 
 // (applies to all media files, not just textures)
@@ -771,7 +774,17 @@ enum ToClientCommand : u16
 		u32 stream id
 	*/
 
-	TOCLIENT_NUM_MSG_TYPES = 0x6A,
+	TOCLIENT_TRANSFER = 0x6A,
+	/*
+		Move to another server: the client leaves this one and joins the
+		other with the same name and password, without the main menu in
+		between. The server should drop the client after sending this.
+
+		std::string address (host name or IP)
+		u16 port
+	*/
+
+	TOCLIENT_NUM_MSG_TYPES = 0x6B,
 };
 
 enum ToServerCommand : u16

@@ -428,6 +428,14 @@ public:
 	// Stops the stream on every listener and forgets it
 	bool removeAudioStream(u32 id);
 
+	// The UDP port players connect to
+	u16 getPort() const { return m_bind_addr.getPort(); }
+
+	// Sends the player to another server (TOCLIENT_TRANSFER). False if
+	// the client is too old to know how.
+	bool transferPlayer(RemotePlayer *player, const std::string &address,
+			u16 port);
+
 	/* con::PeerHandler implementation. */
 	void peerAdded(con::IPeer *peer) override;
 	void deletingPeer(con::IPeer *peer, bool timeout) override;

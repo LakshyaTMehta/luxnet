@@ -221,6 +221,7 @@ public:
 	void handleCommand_ScreenRemove(NetworkPacket *pkt);
 	void handleCommand_AudioStream(NetworkPacket *pkt);
 	void handleCommand_AudioStreamStop(NetworkPacket *pkt);
+	void handleCommand_Transfer(NetworkPacket *pkt);
 	void handleCommand_Camera(NetworkPacket* pkt);
 
 	void ProcessData(NetworkPacket *pkt);
@@ -319,6 +320,11 @@ public:
 	bool accessDenied() const { return m_access_denied; }
 
 	bool reconnectRequested() const { return m_access_denied_reconnect; }
+
+	/* The server asked us to move to another server (TOCLIENT_TRANSFER) */
+	bool transferRequested() const { return !m_transfer_address.empty(); }
+	const std::string &transferAddress() const { return m_transfer_address; }
+	u16 transferPort() const { return m_transfer_port; }
 
 	void setFatalError(const std::string &reason)
 	{
@@ -579,6 +585,8 @@ private:
 
 	bool m_access_denied = false;
 	bool m_access_denied_reconnect = false;
+	std::string m_transfer_address;
+	u16 m_transfer_port = 0;
 	std::string m_access_denied_reason = "";
 	std::queue<ClientEvent *> m_client_event_queue;
 	bool m_itemdef_received = false;

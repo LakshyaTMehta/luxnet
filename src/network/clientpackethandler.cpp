@@ -1992,3 +1992,18 @@ void Client::handleCommand_AudioStreamStop(NetworkPacket *pkt)
 	*pkt >> id;
 	m_sound->audioStreamStop(id);
 }
+
+void Client::handleCommand_Transfer(NetworkPacket *pkt)
+{
+	std::string address;
+	u16 port;
+
+	*pkt >> address >> port;
+	if (address.empty() || address.size() > 255 || port == 0) {
+		warningstream << "Ignoring a transfer to a bad address" << std::endl;
+		return;
+	}
+	infostream << "Server moves us to " << address << ":" << port << std::endl;
+	m_transfer_address = address;
+	m_transfer_port = port;
+}
