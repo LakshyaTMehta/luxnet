@@ -6338,6 +6338,10 @@ Utilities
       -- Dynamic screens: `core.screen_update`, `core.screen_focus` and
       -- `core.register_on_screen_input` (voxvm fork)
       screens = true,
+      -- Audio streams: `core.audio_stream_create`, `core.audio_stream_push`
+      -- and `core.audio_stream_remove`. Only if the engine was built with
+      -- libvorbisenc (voxvm fork)
+      audio_streams = true,
   }
   ```
 
@@ -7506,6 +7510,43 @@ your own mapping if you need stable numbers across restarts.
     * Returns `false` if the player is not online or their client does not
       support screens.
     * See also: `core.register_on_screen_input`
+
+Audio stream functions
+--------
+
+Audio streams play sound that a mod produces at runtime, such as the sound
+card of an emulated computer, at a position in the world. The mod pushes raw
+samples; the engine encodes them (Vorbis) and sends them to the players the mod
+names. Clients play them like positional sounds, a little delayed (about 0.1 to
+0.2 s) to ride out network jitter.
+
+The functions only exist if the engine was built with libvorbisenc
+(`core.features.audio_streams`). Clients that do not support audio streams are
+skipped silently.
+
+* `core.audio_stream_create(def)`
+    * Returns a new stream id, or `nil` if the stream could not be created.
+    * `def` is a table:
+        * `pos`: position in the world (required). Mono sound fades with
+          distance from it, like positional sounds.
+        * `gain`: default 1.0
+        * `rate`: sample rate in Hz, 8000 to 48000, default 48000
+        * `quality`: Vorbis quality, -0.1 (smallest) to 1, default 0.2
+          (about 5 KB/s per listener for mono at 48 kHz)
+* `core.audio_stream_push(playername_or_names, id, pcm)`
+    * Encodes `pcm`, a string of 16-bit signed little-endian mono samples,
+      and sends it to the players given: a name, a list of names (encoded once
+      for all of them), or `nil` for all players.
+    * Players who were not listening yet start listening (mid-stream is fine).
+      Players who were listening and are not given stop listening. So decide
+      who hears it on every push, e.g. the players within range.
+    * Push as you get samples, e.g. every server step. With nobody listening
+      nothing is encoded, so it is cheap to keep pushing.
+    * `pcm` may be empty, to only change who listens; at most about 10 s at once.
+    * Returns `false` if `id` is unknown, `true` otherwise.
+* `core.audio_stream_remove(id)`
+    * Stops the stream for every listener and frees `id`.
+    * Returns `false` if `id` is unknown.
 
 Formspec functions
 --------

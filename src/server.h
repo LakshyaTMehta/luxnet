@@ -19,6 +19,7 @@
 #include "translation.h"
 #include "sound_spec.h"
 #include "screen.h"
+#include "audio_stream_encoder.h"
 #include <atomic>
 #include <csignal>
 #include <string>
@@ -414,6 +415,19 @@ public:
 	// Returns false if the client does not support screens.
 	bool setScreenFocus(RemotePlayer *player, u16 id, bool open);
 
+	// Creates an audio stream at a position (in nodes). Returns nothing if
+	// the engine was built without audio streams or the rate or quality
+	// is rejected.
+	std::optional<u32> createAudioStream(v3f pos, f32 gain, u32 rate,
+			f32 quality);
+	// Encodes 16-bit mono PCM and sends it to the given players (all if
+	// nullptr). Players who were listening and are not given any more are
+	// told to stop. Returns false if there is no such stream.
+	bool pushAudioStream(u32 id, const std::vector<RemotePlayer *> *players,
+			std::string_view pcm);
+	// Stops the stream on every listener and forgets it
+	bool removeAudioStream(u32 id);
+
 	/* con::PeerHandler implementation. */
 	void peerAdded(con::IPeer *peer) override;
 	void deletingPeer(con::IPeer *peer, bool timeout) override;
@@ -763,6 +777,17 @@ private:
 
 	// Screen ids handed out to mods
 	ScreenIdAllocator m_screen_ids;
+
+	struct ServerAudioStream
+	{
+		v3f pos;
+		f32 gain;
+		std::unique_ptr<AudioStreamEncoder> encoder;
+		// Peers that got the codec headers
+		std::unordered_set<session_t> listeners;
+	};
+	std::unordered_map<u32, ServerAudioStream> m_audio_streams;
+	u32 m_next_audio_stream_id = 1;
 
 	/*
 		Random stuff

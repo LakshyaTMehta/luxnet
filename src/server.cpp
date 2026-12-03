@@ -3,6 +3,7 @@
 // Copyright (C) 2010-2013 celeron55, Perttu Ahola <celeron55@gmail.com>
 
 #include "server.h"
+#include "audio_stream.h"
 
 #include "activeobject.h"
 #include "chat_interface.h"
@@ -3168,6 +3169,8 @@ void Server::DeleteClient(session_t peer_id, ClientDeletionReason reason)
 			else
 				++i;
 		}
+		for (auto &it : m_audio_streams)
+			it.second.listeners.erase(peer_id);
 
 		// clear formspec info so the next client can't abuse the current state
 		m_formspec_state_data.erase(peer_id);
@@ -3790,6 +3793,119 @@ bool Server::setScreenFocus(RemotePlayer *player, u16 id, bool open)
 	NetworkPacket pkt(TOCLIENT_SCREEN_FOCUS, 3, peer_id);
 	pkt << id << (u8)(open ? 1 : 0);
 	Send(&pkt);
+	return true;
+}
+
+std::optional<u32> Server::createAudioStream(v3f pos, f32 gain, u32 rate,
+		f32 quality)
+{
+	std::unique_ptr<AudioStreamEncoder> encoder =
+			AudioStreamEncoder::create(rate, quality);
+	if (!encoder)
+		return std::nullopt;
+
+	u32 id = m_next_audio_stream_id++;
+	if (m_next_audio_stream_id == 0)
+		m_next_audio_stream_id = 1;
+	ServerAudioStream &s = m_audio_streams[id];
+	s.pos = pos;
+	s.gain = gain;
+	s.encoder = std::move(encoder);
+	return id;
+}
+
+static void send_audio_stream_stop(Server *server, session_t peer_id, u32 id)
+{
+	NetworkPacket pkt(TOCLIENT_AUDIO_STREAM_STOP, 4, peer_id);
+	pkt << id;
+	server->Send(&pkt);
+}
+
+bool Server::pushAudioStream(u32 id, const std::vector<RemotePlayer *> *players,
+		std::string_view pcm)
+{
+	auto it = m_audio_streams.find(id);
+	if (it == m_audio_streams.end())
+		return false;
+	ServerAudioStream &s = it->second;
+
+	// Who listens from now on: given players whose client can play it
+	std::unordered_set<session_t> wanted;
+	auto consider = [&](session_t peer_id) {
+		RemoteClient *client = m_clients.getClientNoEx(peer_id);
+		if (client && client->net_proto_version >= AUDIO_STREAM_MIN_PROTOCOL_VERSION)
+			wanted.insert(peer_id);
+	};
+	if (players) {
+		for (RemotePlayer *player : *players) {
+			if (player->getPeerId() != PEER_ID_INEXISTENT)
+				consider(player->getPeerId());
+		}
+	} else {
+		for (session_t peer_id : m_clients.getClientIDs())
+			consider(peer_id);
+	}
+
+	for (auto l = s.listeners.begin(); l != s.listeners.end();) {
+		if (wanted.count(*l) == 0) {
+			send_audio_stream_stop(this, *l, id);
+			l = s.listeners.erase(l);
+		} else {
+			++l;
+		}
+	}
+	// Nobody listens: skip encoding, the gap does not matter
+	if (wanted.empty())
+		return true;
+
+	AudioStreamPacket packet;
+	packet.id = id;
+	packet.pos = s.pos;
+	packet.gain = s.gain;
+	s.encoder->encode(pcm, packet.packets);
+
+	std::string data, data_reset;
+	auto serialize = [&packet](bool reset) {
+		packet.reset = reset;
+		std::ostringstream os(std::ios::binary);
+		packet.serialize(os);
+		return os.str();
+	};
+	if (!packet.packets.empty())
+		data = serialize(false);
+
+	for (session_t peer_id : wanted) {
+		const std::string *body = &data;
+		if (s.listeners.insert(peer_id).second) {
+			// New listener: headers first
+			if (data_reset.empty()) {
+				const std::vector<std::string> &h = s.encoder->headers();
+				packet.packets.insert(packet.packets.begin(), h.begin(), h.end());
+				data_reset = serialize(true);
+				packet.packets.erase(packet.packets.begin(),
+						packet.packets.begin() + h.size());
+			}
+			body = &data_reset;
+		}
+		if (body->empty())
+			continue;
+		NetworkPacket pkt(TOCLIENT_AUDIO_STREAM, body->size(), peer_id);
+		pkt.putRawString(*body);
+		Send(&pkt);
+	}
+	return true;
+}
+
+bool Server::removeAudioStream(u32 id)
+{
+	auto it = m_audio_streams.find(id);
+	if (it == m_audio_streams.end())
+		return false;
+	for (session_t peer_id : it->second.listeners) {
+		if (m_clients.getClientNoEx(peer_id))
+			send_audio_stream_stop(this, peer_id, id);
+	}
+	m_audio_streams.erase(it);
 	return true;
 }
 

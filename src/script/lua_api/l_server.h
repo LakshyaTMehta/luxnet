@@ -67,6 +67,15 @@ private:
 	// screen_focus(playername, id, open)
 	static int l_screen_focus(lua_State *L);
 
+	// audio_stream_create(def)
+	static int l_audio_stream_create(lua_State *L);
+
+	// audio_stream_push(playername or list or nil, id, pcm)
+	static int l_audio_stream_push(lua_State *L);
+
+	// audio_stream_remove(id)
+	static int l_audio_stream_remove(lua_State *L);
+
 	// sound_play(spec, parameters)
 	static int l_sound_play(lua_State *L);
 

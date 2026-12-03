@@ -60,6 +60,8 @@ core.features = {
 	get_all_craft_recipes_fuel = true,
 	get_all_craft_recipes_replacements = true,
 	screens = true,
+	-- only if the engine was built with libvorbisenc
+	audio_streams = core.audio_stream_create ~= nil,
 }
 
 function core.has_feature(arg)

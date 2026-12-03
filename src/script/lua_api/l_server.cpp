@@ -19,9 +19,12 @@
 #include "server.h"
 #include "serverenvironment.h"
 #include "screen.h"
+#include "audio_stream.h"
+#include "config.h"
 #include "exceptions.h"
 
 #include <algorithm>
+#include <cmath>
 
 // request_shutdown()
 int ModApiServer::l_request_shutdown(lua_State *L)
@@ -458,30 +461,43 @@ static u16 get_screen_u16_field(lua_State *L, int table, const char *name)
 	return value;
 }
 
-// screen_update(playername or nil, id, def)
-int ModApiServer::l_screen_update(lua_State *L)
+/*
+ * Reads the recipients argument of screen_update and audio_stream_push:
+ * nil for everyone, a name, or a list of names (offline ones are skipped).
+ * Returns false if a single name was given and that player is offline.
+ */
+static bool read_recipients(lua_State *L, int idx, ServerEnvironment *env,
+		std::vector<RemotePlayer *> &players, bool &to_all)
 {
-	GET_ENV_PTR_NO_MAP_LOCK;
-
-	// nil: everyone; a name; or a list of names (offline ones are skipped)
-	std::vector<RemotePlayer *> players;
-	bool to_all = lua_isnoneornil(L, 1);
-	if (lua_istable(L, 1)) {
-		size_t n = lua_objlen(L, 1);
+	to_all = lua_isnoneornil(L, idx);
+	if (lua_istable(L, idx)) {
+		size_t n = lua_objlen(L, idx);
 		for (size_t i = 1; i <= n; i++) {
-			lua_rawgeti(L, 1, i);
+			lua_rawgeti(L, idx, i);
 			RemotePlayer *p = env->getPlayer(luaL_checkstring(L, -1));
 			lua_pop(L, 1);
 			if (p)
 				players.push_back(p);
 		}
 	} else if (!to_all) {
-		RemotePlayer *p = env->getPlayer(luaL_checkstring(L, 1));
-		if (!p) {
-			lua_pushboolean(L, false);
-			return 1;
-		}
+		RemotePlayer *p = env->getPlayer(luaL_checkstring(L, idx));
+		if (!p)
+			return false;
 		players.push_back(p);
+	}
+	return true;
+}
+
+// screen_update(playername or nil, id, def)
+int ModApiServer::l_screen_update(lua_State *L)
+{
+	GET_ENV_PTR_NO_MAP_LOCK;
+
+	std::vector<RemotePlayer *> players;
+	bool to_all;
+	if (!read_recipients(L, 1, env, players, to_all)) {
+		lua_pushboolean(L, false);
+		return 1;
 	}
 
 	ScreenUpdate update;
@@ -566,6 +582,70 @@ int ModApiServer::l_screen_focus(lua_State *L)
 	}
 
 	lua_pushboolean(L, getServer(L)->setScreenFocus(player, id, open));
+	return 1;
+}
+
+// audio_stream_create(def)
+int ModApiServer::l_audio_stream_create(lua_State *L)
+{
+	NO_MAP_LOCK_REQUIRED;
+
+	luaL_checktype(L, 1, LUA_TTABLE);
+	lua_getfield(L, 1, "pos");
+	if (!lua_istable(L, -1))
+		throw LuaError("audio stream 'pos' must be a position");
+	v3f pos = read_v3f(L, -1);
+	lua_pop(L, 1);
+
+	f32 gain = getfloatfield_default(L, 1, "gain", 1.0f);
+	if (!std::isfinite(gain) || gain < 0.0f)
+		throw LuaError("audio stream 'gain' must be a number >= 0");
+	int rate = getintfield_default(L, 1, "rate", 48000);
+	if (rate < (int)AUDIO_STREAM_MIN_RATE || rate > (int)AUDIO_STREAM_MAX_RATE)
+		throw LuaError("audio stream 'rate' must be 8000..48000");
+	f32 quality = getfloatfield_default(L, 1, "quality", 0.2f);
+	if (!(quality >= -0.1f && quality <= 1.0f))
+		throw LuaError("audio stream 'quality' must be -0.1..1");
+
+	std::optional<u32> id = getServer(L)->createAudioStream(pos, gain, rate, quality);
+	if (!id)
+		return 0;
+	lua_pushinteger(L, *id);
+	return 1;
+}
+
+// audio_stream_push(playername or list or nil, id, pcm)
+int ModApiServer::l_audio_stream_push(lua_State *L)
+{
+	GET_ENV_PTR_NO_MAP_LOCK;
+
+	std::vector<RemotePlayer *> players;
+	bool to_all;
+	// A single offline player: nobody listens
+	if (!read_recipients(L, 1, env, players, to_all))
+		players.clear();
+
+	lua_Integer id = luaL_checkinteger(L, 2);
+	size_t len = 0;
+	const char *pcm = lua_isnoneornil(L, 3) ? "" : luaL_checklstring(L, 3, &len);
+	// About 10 s at the highest rate
+	if (len > 2 * 10 * AUDIO_STREAM_MAX_RATE)
+		throw LuaError("audio stream push too large");
+
+	bool ok = id >= 1 && id <= U32_MAX && getServer(L)->pushAudioStream(id,
+			to_all ? nullptr : &players, std::string_view(pcm, len));
+	lua_pushboolean(L, ok);
+	return 1;
+}
+
+// audio_stream_remove(id)
+int ModApiServer::l_audio_stream_remove(lua_State *L)
+{
+	NO_MAP_LOCK_REQUIRED;
+
+	lua_Integer id = luaL_checkinteger(L, 1);
+	lua_pushboolean(L, id >= 1 && id <= U32_MAX &&
+			getServer(L)->removeAudioStream(id));
 	return 1;
 }
 
@@ -864,6 +944,11 @@ void ModApiServer::Initialize(lua_State *L, int top)
 	API_FCT(screen_remove);
 	API_FCT(screen_update);
 	API_FCT(screen_focus);
+#if USE_AUDIO_STREAMS
+	API_FCT(audio_stream_create);
+	API_FCT(audio_stream_push);
+	API_FCT(audio_stream_remove);
+#endif
 	API_FCT(sound_play);
 	API_FCT(sound_stop);
 	API_FCT(sound_fade);
