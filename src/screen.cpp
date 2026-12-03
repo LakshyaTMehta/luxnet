@@ -58,7 +58,8 @@ void ScreenUpdate::serialize(std::ostream &os) const
 	}
 
 	std::ostringstream compressed(std::ios::binary);
-	compressZstd(raw.str(), compressed);
+	// Level 1: screens are sent many times a second and compress well anyway
+	compressZstd(raw.str(), compressed, 1);
 	os << serializeString32(compressed.str());
 }
 
