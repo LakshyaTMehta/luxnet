@@ -134,6 +134,24 @@ if(BUILD_CLIENT AND ENABLE_SOUND)
 	endif()
 endif()
 
+# Audio streams: the server encodes sound that mods push (libvorbisenc);
+# clients decode it with the libvorbis they already use for sound
+option(ENABLE_AUDIO_STREAMS "Enable audio streams from mods (needs libvorbisenc)" TRUE)
+set(USE_AUDIO_STREAMS FALSE)
+
+if(ENABLE_AUDIO_STREAMS)
+	find_package(Vorbis)
+	find_library(VORBISENC_LIBRARY NAMES vorbisenc vorbisenc_static)
+	if(VORBIS_FOUND AND VORBISENC_LIBRARY AND NOT GP2XWIZ)
+		set(USE_AUDIO_STREAMS TRUE)
+		set(AUDIO_STREAM_LIBRARIES ${VORBISENC_LIBRARY} ${VORBIS_LIBRARY} ${OGG_LIBRARY})
+		message(STATUS "Audio streams enabled.")
+	else()
+		message(STATUS "Audio streams disabled: libvorbisenc not found")
+		mark_as_advanced(CLEAR VORBISENC_LIBRARY)
+	endif()
+endif()
+
 if(BUILD_CLIENT)
 	find_package(Freetype REQUIRED)
 	find_package(Libzip 1.7.2 REQUIRED)
@@ -447,6 +465,8 @@ endif()
 # a compiler error and you need to instead add it to client_SRCS or common_SRCS.
 set(independent_SRCS
 	activeobject.cpp
+	audio_stream.cpp
+	audio_stream_encoder.cpp
 	chat.cpp
 	content_nodemeta.cpp
 	convert_json.cpp
@@ -611,6 +631,10 @@ include_directories(SYSTEM
 	"$<$<PLATFORM_ID:Android>:${SDL2_INCLUDE_DIRS}>"
 )
 
+if(USE_AUDIO_STREAMS)
+	include_directories(SYSTEM ${VORBIS_INCLUDE_DIR} ${OGG_INCLUDE_DIR})
+endif()
+
 if(USE_GETTEXT)
 	include_directories(${GETTEXT_INCLUDE_DIR})
 endif()
@@ -723,6 +747,7 @@ if(BUILD_CLIENT)
 		libzip::zip
 		IrrlichtMt::IrrlichtMt
 		${ZSTD_LIBRARY}
+		${AUDIO_STREAM_LIBRARIES}
 		${SOUND_LIBRARIES}
 		${SQLITE3_LIBRARY}
 		${LUA_LIBRARY}
@@ -816,6 +841,7 @@ if(BUILD_SERVER)
 		${PROJECT_NAME}server
 		${ZLIB_LIBRARIES}
 		${ZSTD_LIBRARY}
+		${AUDIO_STREAM_LIBRARIES}
 		${SQLITE3_LIBRARY}
 		${JSON_LIBRARY}
 		${LUA_LIBRARY}
