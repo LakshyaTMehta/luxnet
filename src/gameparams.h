@@ -77,6 +77,8 @@ struct GameErrorData
 	// Where the server moved us (TOCLIENT_TRANSFER); empty if it did not
 	std::string transfer_address;
 	u16 transfer_port = 0;
+	// The password, if the player changed it in game (else empty)
+	std::string transfer_password;
 
 	// The server that moved us, to go back to if joining the new one fails
 	std::string return_address;

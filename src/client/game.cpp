@@ -1222,6 +1222,7 @@ bool Game::checkConnection()
 		// The launcher joins the other server next, skipping the menu
 		errordata->transfer_address = client->transferAddress();
 		errordata->transfer_port = client->transferPort();
+		errordata->transfer_password = client->changedPassword();
 		return false;
 	}
 

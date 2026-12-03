@@ -169,6 +169,7 @@ void Client::handleCommand_AcceptSudoMode(NetworkPacket* pkt)
 	deleteAuthData();
 
 	m_password = m_new_password;
+	m_changed_password = m_new_password;
 
 	verbosestream << "Client: Received TOCLIENT_ACCEPT_SUDO_MODE." << std::endl;
 

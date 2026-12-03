@@ -325,6 +325,8 @@ public:
 	bool transferRequested() const { return !m_transfer_address.empty(); }
 	const std::string &transferAddress() const { return m_transfer_address; }
 	u16 transferPort() const { return m_transfer_port; }
+	// The password if it was changed in game, else empty
+	const std::string &changedPassword() const { return m_changed_password; }
 
 	void setFatalError(const std::string &reason)
 	{
@@ -579,6 +581,8 @@ private:
 	std::string m_password;
 	// If set, this will be sent (and cleared) upon a TOCLIENT_ACCEPT_SUDO_MODE
 	std::string m_new_password;
+	// Set by a password change in game, for the next server we are moved to
+	std::string m_changed_password;
 	// Usable by auth mechanisms.
 	AuthMechanism m_chosen_auth_mech;
 	void *m_auth_data = nullptr;

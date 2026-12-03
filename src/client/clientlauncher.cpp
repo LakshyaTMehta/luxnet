@@ -250,6 +250,9 @@ bool ClientLauncher::run(const GameParams &game_params, const Settings &cmd_args
 				returning = false;
 				start_data.address = errordata.transfer_address;
 				start_data.socket_port = errordata.transfer_port;
+				if (!errordata.transfer_password.empty())
+					start_data.password = errordata.transfer_password;
+				errordata.transfer_password.clear();
 				start_data.mode = GameStartData::GM_JOIN;
 				errordata.transfer_address.clear();
 				errordata.message.clear();
