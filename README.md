@@ -1,3 +1,21 @@
+# luxnet
+
+luxnet is a modified version of [Luanti](https://www.luanti.org/), based
+on Luanti 5.18.1 and changed from December 2026 on. It is not made or
+endorsed by the Luanti project. Its changes are in the version control log
+from the `5.18.1` tag on; among them:
+
+- dynamic screen textures and a raw-keyboard focus view (`core.screen_*`)
+- an audio stream for screens
+- moving players between servers (`core.transfer_player`)
+- builds named luxnet (program, window, Android app `net.luxnet.luxnet`)
+
+luxnet is under the same licenses as Luanti (LGPL 2.1 or later for code,
+CC BY-SA for media, see [LICENSE.txt](LICENSE.txt)). Luanti's own README
+follows.
+
+---
+
 <div align="center">
     <img src="textures/base/pack/logo.png" width="32%">
     <h1>Luanti (formerly Minetest)</h1>

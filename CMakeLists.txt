@@ -4,8 +4,11 @@ if(POLICY CMP0177)
 endif()
 
 # This can be read from ${PROJECT_NAME} after project() is called
-project(luanti)
-set(PROJECT_NAME_CAPITALIZED "Luanti")
+project(luxnet)
+set(PROJECT_NAME_CAPITALIZED "luxnet")
+# Name of the translation files (po/<lang>/luanti.po), kept from upstream
+# so translation updates merge cleanly
+set(TRANSLATION_DOMAIN "luanti")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)

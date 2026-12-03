@@ -3,8 +3,9 @@ apply plugin: 'com.android.application'
 android {
 	ndkVersion "$ndk_version"
 	defaultConfig {
-		// -Papp_id/-Papp_label install a build beside the stock app
-		applicationId findProperty('app_id') ?: 'net.minetest.minetest'
+		// -Papp_id/-Papp_label: another app id and name, e.g. to install a
+		// test build beside the normal one
+		applicationId findProperty('app_id') ?: 'net.luxnet.luxnet'
 		manifestPlaceholders = [appLabel: findProperty('app_label') ?: '@string/label']
 		minSdkVersion 21
 		compileSdk = 36
