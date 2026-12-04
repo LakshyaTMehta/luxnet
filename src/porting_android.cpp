@@ -126,6 +126,18 @@ bool setSystemPaths()
 	return true;
 }
 
+void setSoftKeyboard(bool show)
+{
+	// SDL looks at the hint when showing or hiding; off again after, so
+	// other text input keeps using Luanti's dialogs
+	SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "1");
+	if (show)
+		SDL_StartTextInput();
+	else
+		SDL_StopTextInput();
+	SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "0");
+}
+
 void showTextInputDialog(const std::string &hint, const std::string &current, int editType)
 {
 	jmethodID showdialog = jnienv->GetMethodID(activityClass, "showTextInputDialog",

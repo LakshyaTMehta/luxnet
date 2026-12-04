@@ -30,6 +30,13 @@ void showTextInputDialog(const std::string &hint, const std::string &current, in
 void showComboBoxDialog(const std::string *optionList, s32 listSize, s32 selectedIdx);
 
 /**
+ * Shows or hides the soft keyboard for raw typing: what is typed arrives as
+ * SDL text input and key events, as from a hardware keyboard (unlike
+ * showTextInputDialog). Luanti otherwise keeps SDL's soft keyboard off.
+ */
+void setSoftKeyboard(bool show);
+
+/**
  * Opens a share intent to the file at path
  *
  * @param path

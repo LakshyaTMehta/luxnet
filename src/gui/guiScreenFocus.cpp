@@ -9,6 +9,9 @@
 #include "porting.h"
 #include "settings.h"
 #include "util/string.h"
+#ifdef __ANDROID__
+#include "porting_android.h"
+#endif
 #include <IGUIEnvironment.h>
 #include <IGUIFont.h>
 #include <IGUISkin.h>
@@ -64,9 +67,11 @@ GUIScreenFocus::GUIScreenFocus(gui::IGUIEnvironment *env,
 		{L"→", HID_RIGHT, false},
 	};
 
-	/* Text input (and on Android the soft keyboard) follows the focused
-	 * element: see acceptsIME() */
+	/* Text input follows the focused element: see acceptsIME() */
 	Environment->setFocus(this);
+#ifdef __ANDROID__
+	porting::setSoftKeyboard(true);
+#endif
 }
 
 void GUIScreenFocus::regenerateGui(v2u32 screensize)
@@ -425,10 +430,14 @@ bool GUIScreenFocus::preprocessEvent(const SEvent &event)
 			return true;
 		s32 x = event.TouchInput.X;
 		s32 y = event.TouchInput.Y;
-		if (m_release_rect.isPointInside({x, y}))
+		if (m_release_rect.isPointInside({x, y})) {
 			close(true);
-		else
-			pressExtraKey(x, y);
+		} else if (!pressExtraKey(x, y)) {
+#ifdef __ANDROID__
+			/* Back again, if it was put away (e.g. with the back key) */
+			porting::setSoftKeyboard(true);
+#endif
+		}
 		return true;
 	}
 	default:
@@ -475,5 +484,8 @@ void GUIScreenFocus::close(bool notify_server)
 	m_events.clear();
 	/* Give the focus back first, so it does not keep us alive */
 	Environment->removeFocus(this);
+#ifdef __ANDROID__
+	porting::setSoftKeyboard(false);
+#endif
 	quitMenu();
 }
