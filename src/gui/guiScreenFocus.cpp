@@ -63,6 +63,10 @@ GUIScreenFocus::GUIScreenFocus(gui::IGUIEnvironment *env,
 		{L"↓", HID_DOWN, false},
 		{L"→", HID_RIGHT, false},
 	};
+
+	/* Text input (and on Android the soft keyboard) follows the focused
+	 * element: see acceptsIME() */
+	Environment->setFocus(this);
 }
 
 void GUIScreenFocus::regenerateGui(v2u32 screensize)
@@ -469,5 +473,7 @@ void GUIScreenFocus::close(bool notify_server)
 
 	m_held.clear();
 	m_events.clear();
+	/* Give the focus back first, so it does not keep us alive */
+	Environment->removeFocus(this);
 	quitMenu();
 }
